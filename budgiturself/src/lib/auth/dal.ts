@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { auth0 } from "@/lib/auth/auth0";
+import { monthKey } from "@/lib/budget/month";
 import { db } from "@/lib/db";
 
 export const LOGIN_PATH = "/auth/login";
@@ -115,6 +116,7 @@ export const requireCurrentUser = cache(async (): Promise<AppUser> => {
     create: {
       auth0Sub: sessionUser.auth0Sub,
       email: sessionUser.email,
+      budgetMonth: monthKey(new Date()),
     },
     update: { email: sessionUser.email },
     select: userSelect,

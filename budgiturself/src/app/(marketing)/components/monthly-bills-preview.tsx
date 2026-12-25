@@ -29,7 +29,7 @@ function PanelHead({ icon, tone, title }: { icon: React.ReactNode; tone: string;
       >
         {icon}
       </span>
-      <h3 className="text-sm font-semibold tracking-tight text-ink">{title}</h3>
+      <h3 className="font-display text-lg text-ink">{title}</h3>
     </header>
   );
 }
@@ -52,9 +52,7 @@ export function MonthlyBillsPreview() {
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="reveal mx-auto max-w-2xl text-center">
         <span className="text-sm font-semibold text-brand">The detail</span>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-          Every bill, on its day
-        </h2>
+        <h2 className="mt-2 font-display text-4xl text-ink sm:text-5xl">Every bill, on its day</h2>
         <p className="mt-3 text-base leading-relaxed text-ink-faint">
           Subscriptions that charge a card automatically, fixed charges like rent, and the people
           you pay back yourself.
@@ -78,10 +76,8 @@ export function MonthlyBillsPreview() {
               </div>
             ))}
             <div className="flex items-center justify-between border-t border-hairline pt-4">
-              <span className="text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase">
-                Total recurring bills
-              </span>
-              <span className="num text-lg font-semibold text-ink">
+              <span className="text-[13px] font-medium text-ink-faint">Total recurring bills</span>
+              <span className="num font-display text-2xl text-ink">
                 {formatWholeCurrency(recurringTotal)}
               </span>
             </div>
@@ -109,10 +105,8 @@ export function MonthlyBillsPreview() {
               </div>
             ))}
             <div className="flex items-center justify-between border-t border-hairline pt-4">
-              <span className="text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase">
-                Total subscriptions
-              </span>
-              <span className="num text-lg font-semibold text-ink">
+              <span className="text-[13px] font-medium text-ink-faint">Total subscriptions</span>
+              <span className="num font-display text-2xl text-ink">
                 {formatWholeCurrency(digitalTotal)}
               </span>
             </div>
@@ -135,10 +129,8 @@ export function MonthlyBillsPreview() {
               </div>
             ))}
             <div className="flex items-center justify-between border-t border-hairline pt-4">
-              <span className="text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase">
-                Total personal bills
-              </span>
-              <span className="num text-lg font-semibold text-ink">
+              <span className="text-[13px] font-medium text-ink-faint">Total personal bills</span>
+              <span className="num font-display text-2xl text-ink">
                 {formatWholeCurrency(personalTotal)}
               </span>
             </div>

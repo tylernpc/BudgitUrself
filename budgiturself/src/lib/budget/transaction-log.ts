@@ -8,6 +8,10 @@ export const TRANSACTION_KIND_LABELS: Record<TransactionKind, string> = {
   incomeAdjust: "Income",
   billAdded: "Bill added",
   billRemoved: "Bill removed",
+  bankSpend: "Spending",
+  billPaid: "Bill paid",
+  cardPayment: "Card payment",
+  incomeReceived: "Income",
 };
 
 /**
@@ -25,8 +29,9 @@ export interface TransactionAmount {
 /**
  * How a kind's stored `amount` should read on screen.
  *
- * The six kinds do not all mean the same thing. `cardCharge` and
- * `expenseSpend` store the size of a movement. `bankAdjust` and `incomeAdjust`
+ * The kinds do not all mean the same thing. `cardCharge`, `expenseSpend`,
+ * `bankSpend`, `billPaid`, `cardPayment` and `incomeReceived` store the size of
+ * a movement. `bankAdjust` and `incomeAdjust`
  * store the *new absolute value* the user typed, not a delta — the app never
  * knew the difference, so it cannot render one. `billAdded` / `billRemoved`
  * store a recurring obligation's amount, which is a commitment changing rather
@@ -41,7 +46,16 @@ export function transactionAmount(kind: TransactionKind): TransactionAmount {
     // Cash left, or debt grew by this much.
     case "cardCharge":
     case "expenseSpend":
+    case "bankSpend":
+    case "billPaid":
       return { tone: "spend", prefix: "−" };
+
+    case "incomeReceived":
+      return { tone: "credit", prefix: "+" };
+
+    // Bank and debt fall together, so nothing was spent.
+    case "cardPayment":
+      return { tone: "neutral", prefix: "" };
 
     // The new absolute figure the user typed, not a change to one.
     case "bankAdjust":

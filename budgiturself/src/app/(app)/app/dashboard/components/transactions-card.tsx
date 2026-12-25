@@ -42,7 +42,6 @@ export function TransactionsCard({ transactions, onRemove, onClear }: Transactio
         icon={<ReceiptText />}
         accent="cyan"
         title="Transactions"
-        description="Every change you have recorded. Deleting an entry clears the record, not the money."
         action={
           transactions.length > 0 && (
             <Button

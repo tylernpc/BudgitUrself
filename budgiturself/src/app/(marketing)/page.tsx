@@ -12,7 +12,7 @@ export default async function MarketingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink selection:bg-brand/20">
+    <div className="min-h-screen bg-canvas text-ink selection:bg-focus/25">
       <main>
         <Hero />
         <Features />

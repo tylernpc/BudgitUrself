@@ -4,18 +4,22 @@ import { revalidatePath } from "next/cache";
 import { requireCurrentUser } from "@/lib/auth/dal";
 import { avatarSchema, nameSchema } from "@/lib/profile/schemas";
 import { db } from "@/lib/db";
+import { isMonthNow } from "@/lib/budget/month";
 import { budgetRepository } from "@/lib/budget/prisma-budget-repository";
 import {
   bankBalanceSchema,
+  billPaidSchema,
   billSchema,
   billUpdateSchema,
-  creditCardChargeSchema,
+  creditCardPaymentSchema,
   creditCardSchema,
   creditCardUpdateSchema,
-  monthlyExpenseContributionSchema,
+  incomeReceivedSchema,
   monthlyExpenseSchema,
   monthlyExpenseUpdateSchema,
   monthlyIncomeSchema,
+  monthSchema,
+  spendingSchema,
 } from "@/lib/budget/schemas";
 
 export interface ActionResult {
@@ -125,18 +129,6 @@ export async function updateCreditCardAction(input: unknown): Promise<ActionResu
   return {};
 }
 
-export async function addCreditCardChargeAction(input: unknown): Promise<ActionResult> {
-  const parsed = creditCardChargeSchema.safeParse(input);
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Enter a valid amount" };
-  }
-
-  const user = await requireCurrentUser();
-  await budgetRepository.addCreditCardCharge(user.id, parsed.data);
-  revalidatePath(DASHBOARD_PATH);
-  return {};
-}
-
 export async function removeCreditCardAction(id: string): Promise<ActionResult> {
   const user = await requireCurrentUser();
   await budgetRepository.removeCreditCard(user.id, id);
@@ -164,18 +156,6 @@ export async function updateMonthlyExpenseAction(input: unknown): Promise<Action
 
   const user = await requireCurrentUser();
   await budgetRepository.updateMonthlyExpense(user.id, parsed.data);
-  revalidatePath(DASHBOARD_PATH);
-  return {};
-}
-
-export async function addMonthlyExpenseContributionAction(input: unknown): Promise<ActionResult> {
-  const parsed = monthlyExpenseContributionSchema.safeParse(input);
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Enter a valid amount" };
-  }
-
-  const user = await requireCurrentUser();
-  await budgetRepository.addMonthlyExpenseContribution(user.id, parsed.data);
   revalidatePath(DASHBOARD_PATH);
   return {};
 }
@@ -214,6 +194,78 @@ export async function updateBillAction(input: unknown): Promise<ActionResult> {
 export async function removeBillAction(id: string): Promise<ActionResult> {
   const user = await requireCurrentUser();
   await budgetRepository.removeBill(user.id, id);
+  revalidatePath(DASHBOARD_PATH);
+  return {};
+}
+
+export async function setIncomeReceivedAction(input: unknown): Promise<ActionResult> {
+  const parsed = incomeReceivedSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error?.issues[0]?.message ?? "Something went wrong" };
+  }
+
+  const user = await requireCurrentUser();
+  await budgetRepository.setIncomeReceived(user.id, parsed.data.received);
+  revalidatePath(DASHBOARD_PATH);
+  return {};
+}
+
+export async function payCreditCardAction(input: unknown): Promise<ActionResult> {
+  const parsed = creditCardPaymentSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error?.issues[0]?.message ?? "Enter a valid amount" };
+  }
+
+  const user = await requireCurrentUser();
+  await budgetRepository.payCreditCard(user.id, parsed.data);
+  revalidatePath(DASHBOARD_PATH);
+  return {};
+}
+
+export async function logSpendingAction(input: unknown): Promise<ActionResult> {
+  const parsed = spendingSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error?.issues[0]?.message ?? "Enter a valid amount" };
+  }
+
+  const user = await requireCurrentUser();
+  await budgetRepository.logSpending(user.id, parsed.data);
+  revalidatePath(DASHBOARD_PATH);
+  return {};
+}
+
+export async function undoSpendingAction(input: unknown): Promise<ActionResult> {
+  const parsed = spendingSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error?.issues[0]?.message ?? "Enter a valid amount" };
+  }
+
+  const user = await requireCurrentUser();
+  await budgetRepository.undoSpending(user.id, parsed.data);
+  revalidatePath(DASHBOARD_PATH);
+  return {};
+}
+
+export async function setBillPaidAction(input: unknown): Promise<ActionResult> {
+  const parsed = billPaidSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error?.issues[0]?.message ?? "Something went wrong" };
+  }
+
+  const user = await requireCurrentUser();
+  await budgetRepository.setBillPaid(user.id, parsed.data.id, parsed.data.paid);
+  revalidatePath(DASHBOARD_PATH);
+  return {};
+}
+
+export async function startMonthAction(input: unknown): Promise<ActionResult> {
+  const parsed = monthSchema.safeParse(input);
+  if (!parsed.success || !isMonthNow(parsed.data.month)) {
+    return { error: parsed.error?.issues[0]?.message ?? "Check the date on this device" };
+  }
+
+  const user = await requireCurrentUser();
+  await budgetRepository.startMonth(user.id, parsed.data.month);
   revalidatePath(DASHBOARD_PATH);
   return {};
 }

@@ -17,21 +17,21 @@
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,50,600&family=Roboto:wght@400;500;700&display=swap"
     />
 
     <style>
       :root {
-        --blue-700: #1d4ed8;
-        --blue-50: #eff6ff;
-        --indigo-50: #eef2ff;
+        --focus: #065fd4;
         --white: #ffffff;
-        --gray-900: #111827;
-        --gray-700: #374151;
-        --gray-600: #4b5563;
-        --gray-500: #6b7280;
-        --gray-400: #9ca3af;
-        --gray-200: #e5e7eb;
+        --chip: #f2f2f2;
+        --chip-hover: #e5e5e5;
+        --gray-900: #0f0f0f;
+        --gray-700: #272727;
+        --gray-600: #606060;
+        --gray-500: #717171;
+        --gray-400: #909090;
+        --gray-200: #e5e5e5;
       }
 
       * {
@@ -45,9 +45,9 @@
 
       body {
         margin: 0;
-        font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-family: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
         color: var(--gray-900);
-        background: linear-gradient(135deg, var(--blue-50) 0%, var(--indigo-50) 52%, var(--white) 100%);
+        background: var(--white);
       }
 
       .page {
@@ -60,9 +60,11 @@
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
+        font-family: "Roboto Flex", "Roboto", sans-serif;
+        font-stretch: 50%;
         font-size: 1.875rem;
-        font-weight: 500;
-        color: var(--blue-700);
+        font-weight: 600;
+        color: var(--gray-900);
         text-decoration: none;
         padding: 1.5rem 0 0 1.5rem;
       }
@@ -90,7 +92,7 @@
         background: var(--white);
         border-radius: 1rem;
         padding: 2.5rem 2rem;
-        box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.35);
+        border: 1px solid var(--gray-200);
       }
 
       .header {
@@ -100,8 +102,11 @@
 
       .header h1 {
         margin: 0 0 0.5rem;
-        font-size: 2.25rem;
+        font-family: "Roboto Flex", "Roboto", sans-serif;
+        font-stretch: 50%;
+        font-size: 3rem;
         font-weight: 600;
+        line-height: 1.1;
       }
 
       .header p {
@@ -119,7 +124,7 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        border-radius: 0.75rem;
+        border-radius: 999px;
         padding: 0.9rem 1rem;
         font-size: 1rem;
         font-weight: 500;
@@ -133,15 +138,17 @@
       }
 
       .button-outline {
-        background: var(--white);
-        border-color: var(--gray-200);
+        background: var(--chip);
         color: var(--gray-900);
       }
 
+      .button-outline:hover {
+        background: var(--chip-hover);
+      }
+
       .button-primary {
-        background: var(--blue-700);
+        background: var(--gray-900);
         color: var(--white);
-        border-color: var(--blue-700);
       }
 
       .divider {
@@ -196,8 +203,8 @@
       }
 
       input:focus {
-        border-color: rgba(29, 78, 216, 0.65);
-        box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+        border-color: var(--focus);
+        box-shadow: 0 0 0 3px rgba(6, 95, 212, 0.15);
       }
 
       .field + .field {
@@ -214,7 +221,7 @@
       .link-button {
         border: none;
         background: transparent;
-        color: var(--blue-700);
+        color: var(--focus);
         font-size: 0.875rem;
         cursor: pointer;
         padding: 0;
@@ -257,7 +264,7 @@
           <path d="M12 1v22" />
           <path d="M17.5 6.5c0-2-2.5-3.5-5.5-3.5S6.5 4.5 6.5 6.5 9 10 12 10s5.5 1.5 5.5 3.5S15 17 12 17s-5.5-1.5-5.5-3.5" />
         </svg>
-        <span><strong>Budgit</strong>Urself</span>
+        <span>BudgitUrself</span>
       </a>
 
       <section class="page-body">

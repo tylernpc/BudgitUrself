@@ -38,9 +38,19 @@ export const monthlyExpenseUpdateSchema = monthlyExpenseSchema.extend({
   id: z.string().min(1),
 });
 
-export const monthlyExpenseContributionSchema = z.object({
-  id: z.string().min(1),
+/** One purchase: the budget it counts against, if any, and the card it went on, or the bank. */
+export const spendingSchema = z.object({
   amount,
+  expenseId: z.string().min(1).nullable(),
+  cardId: z.string().min(1).nullable(),
+});
+
+export const billPaidSchema = z.object({ id: z.string().min(1), paid: z.boolean() });
+
+export const incomeReceivedSchema = z.object({ received: z.boolean() });
+
+export const monthSchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Not a month"),
 });
 
 export const monthlyIncomeSchema = z.object({
@@ -48,7 +58,8 @@ export const monthlyIncomeSchema = z.object({
 });
 
 export const bankBalanceSchema = z.object({
-  bankBalance: z.coerce.number().min(0).max(9_999_999),
+  // Negative when overdrawn, which marking a bill paid can cause.
+  bankBalance: z.coerce.number().min(-9_999_999).max(9_999_999),
 });
 
 export const creditCardSchema = z.object({
@@ -64,7 +75,7 @@ export const creditCardUpdateSchema = z.object({
   limit: z.coerce.number().positive("Enter a limit above zero").max(9_999_999),
 });
 
-export const creditCardChargeSchema = z.object({
+export const creditCardPaymentSchema = z.object({
   id: z.string().min(1),
   amount,
 });
@@ -106,9 +117,9 @@ export const billUpdateSchema = z.discriminatedUnion("type", [
 
 export type MonthlyExpenseInput = Omit<MonthlyExpense, "id">;
 export type MonthlyExpenseUpdateInput = MonthlyExpense;
-export type MonthlyExpenseContributionInput = { id: string; amount: number };
-export type BillInput = DistributiveOmit<Bill, "id">;
-export type BillUpdateInput = Bill;
+export type SpendingInput = z.infer<typeof spendingSchema>;
+export type BillInput = DistributiveOmit<Bill, "id" | "paid">;
+export type BillUpdateInput = DistributiveOmit<Bill, "paid">;
 export type CreditCardInput = Omit<CreditCard, "id">;
 export type CreditCardUpdateInput = Pick<CreditCard, "id" | "name" | "balance" | "limit">;
-export type CreditCardChargeInput = { id: string; amount: number };
+export type CreditCardPaymentInput = { id: string; amount: number };

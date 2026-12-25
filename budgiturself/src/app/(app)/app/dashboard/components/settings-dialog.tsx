@@ -1,14 +1,13 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import Link from "next/link";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AVATAR_TYPES, nameSchema } from "@/lib/profile/schemas";
 import { removeAvatarAction, updateAvatarAction, updateNameAction } from "../lib/actions";
 import { AvatarCropper } from "@/components/ui/avatar-cropper";
-import { BudgetDialog, DialogActions, FieldLabel, fieldClass } from "./dialog-shell";
+import { DeleteButton, PrimaryButton, SecondaryButton, Sheet, TextField, Fields } from "./sheet";
 import { FieldError } from "@/components/ui/field-error";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 
@@ -29,6 +28,7 @@ export function SettingsDialog({
   email,
   avatarUrl,
 }: SettingsDialogProps) {
+  const router = useRouter();
   const [error, setError] = useState<string>();
   const [avatarError, setAvatarError] = useState<string>();
   // The file waiting in the cropper; null shows the ordinary settings form.
@@ -97,11 +97,21 @@ export function SettingsDialog({
   };
 
   return (
-    <BudgetDialog
+    <Sheet
       open={open}
-      onOpenChange={handleOpenChange}
-      title="Settings"
-      description="Update the name and photo shown on your account."
+      onClose={() => handleOpenChange(false)}
+      title={cropFile ? "Crop photo" : "You"}
+      theme="theme-horizon"
+      action={
+        !cropFile && (
+          <a
+            href="/auth/logout"
+            className="-mr-2 shrink-0 rounded-full px-2 py-2 font-medium text-ink-faint focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:outline-none"
+          >
+            Log out
+          </a>
+        )
+      }
     >
       {cropFile ? (
         <AvatarCropper
@@ -111,106 +121,66 @@ export function SettingsDialog({
           onSave={handleAvatarSave}
         />
       ) : (
-        <>
-          <div className="flex items-center gap-4 border-b border-hairline pt-6 pb-5">
+        <form onSubmit={handleSubmit}>
+          <div className="flex items-center gap-4 py-3">
             <ProfileAvatar
               avatarUrl={avatarUrl}
               firstName={firstName}
               lastName={lastName}
               email={email}
-              className="size-14 sm:size-14"
+              className="size-[72px] text-xl sm:size-[72px]"
             />
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium text-ink-muted">Profile photo</p>
-              <p className="mt-0.5 text-xs text-ink-faint">
-                Any size works — you can crop and zoom before saving.
-              </p>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isAvatarPending}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {isAvatarPending && <Loader2 className="animate-spin" />}
-                  {avatarUrl ? "Change photo" : "Upload photo"}
-                </Button>
-                {avatarUrl && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={isAvatarPending}
-                    onClick={handleAvatarRemove}
-                  >
-                    Remove
-                  </Button>
-                )}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept={AVATAR_TYPES.join(",")}
-                  onChange={handleAvatarChange}
-                  className="sr-only"
-                  aria-label="Choose a profile photo"
-                />
-              </div>
-              {avatarError && (
-                <div className="mt-2">
-                  <FieldError message={avatarError} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <form key={String(open)} onSubmit={handleSubmit}>
-            <div className="grid gap-4 pt-5 sm:grid-cols-2">
-              <div className="space-y-2.5">
-                <FieldLabel htmlFor="firstName">First name</FieldLabel>
-                <Input
-                  id="firstName"
-                  name="firstName"
-                  autoComplete="given-name"
-                  defaultValue={firstName ?? ""}
-                  required
-                  className={fieldClass}
-                />
-              </div>
-              <div className="space-y-2.5">
-                <FieldLabel htmlFor="lastName">Last name</FieldLabel>
-                <Input
-                  id="lastName"
-                  name="lastName"
-                  autoComplete="family-name"
-                  defaultValue={lastName ?? ""}
-                  required
-                  className={fieldClass}
-                />
-              </div>
-            </div>
-            <div className="mt-4 space-y-2.5">
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input id="email" value={email} disabled className={fieldClass} />
-            </div>
-            <FieldError message={error} />
-            <DialogActions onCancel={() => onOpenChange(false)} submitLabel="Save changes" />
-          </form>
-
-          <div className="mt-6 flex items-center justify-between gap-4 border-t border-hairline pt-4">
-            <div>
-              <p className="text-[13px] font-medium text-ink-muted">Need a refresher?</p>
-              <p className="mt-0.5 text-xs text-ink-faint">Walk through how the app works again.</p>
-            </div>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/app/onboarding?replay=1">
-                Take the tour
-                <ArrowRight className="size-3.5" />
-              </Link>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isAvatarPending}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isAvatarPending && <Loader2 className="animate-spin" />}
+              {avatarUrl ? "Change photo" : "Add photo"}
             </Button>
+            {avatarUrl && !isAvatarPending && (
+              <DeleteButton label="Delete photo" onClick={handleAvatarRemove} />
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={AVATAR_TYPES.join(",")}
+              onChange={handleAvatarChange}
+              className="sr-only"
+              aria-label="Choose a profile photo"
+            />
           </div>
-        </>
+          <FieldError message={avatarError} />
+
+          <Fields>
+            <TextField
+              label="First name"
+              name="firstName"
+              autoComplete="given-name"
+              defaultValue={firstName ?? ""}
+              required
+            />
+            <TextField
+              label="Last name"
+              name="lastName"
+              autoComplete="family-name"
+              defaultValue={lastName ?? ""}
+              required
+            />
+          </Fields>
+          <p className="truncate border-t border-hairline py-4 text-center text-[15px] text-ink-faint">
+            {email}
+          </p>
+          <FieldError message={error} />
+          <div className="mt-1 flex gap-2.5">
+            <SecondaryButton onClick={() => router.push("/app/onboarding?replay=1")}>
+              Tour
+            </SecondaryButton>
+            <PrimaryButton>Save</PrimaryButton>
+          </div>
+        </form>
       )}
-    </BudgetDialog>
+    </Sheet>
   );
 }

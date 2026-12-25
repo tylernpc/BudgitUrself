@@ -17,7 +17,7 @@ interface CurrentStateCardProps {
   onAddCreditCard: () => void;
   onEditCreditCard: (card: CreditCard) => void;
   onAddCharge: (card: CreditCard) => void;
-  onRemoveCreditCard: (id: string) => void;
+  onRemoveCreditCard: (card: CreditCard) => void;
 }
 
 export function CurrentStateCard({
@@ -32,18 +32,13 @@ export function CurrentStateCard({
 }: CurrentStateCardProps) {
   return (
     <Panel className="flex h-full flex-col">
-      <PanelHeader
-        icon={<Wallet />}
-        accent="violet"
-        title="Current position"
-        description="What you hold today, and what is already owed against it."
-      />
+      <PanelHeader icon={<Wallet />} accent="violet" title="Current position" />
 
       <PanelBody className="flex flex-1 flex-col gap-6">
         <div className="wash wash-emerald flex items-center justify-between gap-4 rounded-lg px-4 py-3.5">
           <div className="min-w-0">
             <SectionLabel className="text-tone-emerald">Bank account</SectionLabel>
-            <p className="mt-1 text-2xl font-semibold tracking-tight text-ink">
+            <p className="mt-1 font-display text-4xl text-ink">
               <AnimatedCurrency value={bankBalance} />
             </p>
           </div>
@@ -53,7 +48,7 @@ export function CurrentStateCard({
         <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-ink">Credit cards</h3>
+              <h3 className="font-display text-lg text-ink">Credit cards</h3>
               <span className="num rounded-md border border-hairline bg-quiet px-2 py-0.5 text-xs font-medium text-ink-muted">
                 {formatCurrency(summary.creditCardDebt)}
               </span>
@@ -90,7 +85,7 @@ export function CurrentStateCard({
                     </div>
                     <RemoveBadge
                       label={`Remove ${card.name}`}
-                      onClick={() => onRemoveCreditCard(card.id)}
+                      onClick={() => onRemoveCreditCard(card)}
                     />
                     <div className="mt-3 h-1.5 w-full overflow-hidden rounded-sm bg-chip">
                       <div
@@ -113,7 +108,7 @@ export function CurrentStateCard({
 
         <div className="wash wash-rose mt-auto flex items-center justify-between gap-4 rounded-lg px-4 py-3.5">
           <SectionLabel className="text-tone-rose">Total owed</SectionLabel>
-          <p className="text-lg font-semibold tracking-tight text-ink">
+          <p className="font-display text-2xl text-ink">
             <AnimatedCurrency value={summary.creditCardDebt} />
           </p>
         </div>

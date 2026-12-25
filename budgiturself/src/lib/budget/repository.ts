@@ -1,12 +1,12 @@
 import type {
   BillInput,
   BillUpdateInput,
-  CreditCardChargeInput,
   CreditCardInput,
+  CreditCardPaymentInput,
   CreditCardUpdateInput,
-  MonthlyExpenseContributionInput,
   MonthlyExpenseInput,
   MonthlyExpenseUpdateInput,
+  SpendingInput,
 } from "@/lib/budget/schemas";
 import type { Bill, Budget, CreditCard, MonthlyExpense, Transaction } from "@/lib/budget/types";
 
@@ -26,23 +26,33 @@ export interface BudgetRepository {
 
   setBankBalance(userId: string, bankBalance: number): Promise<void>;
   setMonthlyIncome(userId: string, monthlyIncome: number): Promise<void>;
+  setIncomeReceived(userId: string, received: boolean): Promise<void>;
+
+  /**
+   * Records one purchase: the budget it counts against fills up, and the card
+   * or bank account that paid for it moves with it.
+   */
+  logSpending(userId: string, input: SpendingInput): Promise<void>;
+  undoSpending(userId: string, input: SpendingInput): Promise<void>;
+
+  /** Resets paid bills, budget spending and received income. Balances carry over. */
+  startMonth(userId: string, month: string): Promise<void>;
 
   addCreditCard(userId: string, input: CreditCardInput): Promise<CreditCard>;
   updateCreditCard(userId: string, input: CreditCardUpdateInput): Promise<void>;
-  addCreditCardCharge(userId: string, input: CreditCardChargeInput): Promise<void>;
+  /** Moves money from the bank to the card, so both fall by the amount. */
+  payCreditCard(userId: string, input: CreditCardPaymentInput): Promise<void>;
   removeCreditCard(userId: string, id: string): Promise<void>;
 
   addMonthlyExpense(userId: string, input: MonthlyExpenseInput): Promise<MonthlyExpense>;
   updateMonthlyExpense(userId: string, input: MonthlyExpenseUpdateInput): Promise<void>;
-  addMonthlyExpenseContribution(
-    userId: string,
-    input: MonthlyExpenseContributionInput,
-  ): Promise<void>;
   removeMonthlyExpense(userId: string, id: string): Promise<void>;
 
   addBill(userId: string, input: BillInput): Promise<Bill>;
   updateBill(userId: string, input: BillUpdateInput): Promise<void>;
   removeBill(userId: string, id: string): Promise<void>;
+  /** Also moves the money: out of the bank, or onto the card the bill charges. */
+  setBillPaid(userId: string, id: string, paid: boolean): Promise<void>;
 
   /**
    * The journal, newest first. There is no `addTransaction`: entries are a

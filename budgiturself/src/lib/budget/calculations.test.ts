@@ -5,6 +5,8 @@ import type { Budget } from "./types";
 const budget: Budget = {
   bankBalance: 1000,
   monthlyIncome: 4000,
+  incomeReceived: false,
+  month: "2026-12",
   creditCards: [
     { id: "a", name: "A", balance: 200, limit: 1000 },
     { id: "b", name: "B", balance: 300, limit: 2000 },
@@ -19,6 +21,7 @@ const budget: Budget = {
       amount: 20,
       chargeDate: 20,
       type: "digital",
+      paid: false,
       cardId: "a",
       category: "Software",
     },
@@ -28,11 +31,20 @@ const budget: Budget = {
       amount: 10,
       chargeDate: 3,
       type: "digital",
+      paid: false,
       cardId: "a",
       category: "Health",
     },
-    { id: "b3", name: "Gym", amount: 30, chargeDate: 5, type: "personal", owedTo: "Dad" },
-    { id: "b4", name: "Rent", amount: 500, chargeDate: 1, type: "recurring" },
+    {
+      id: "b3",
+      name: "Gym",
+      amount: 30,
+      chargeDate: 5,
+      paid: false,
+      type: "personal",
+      owedTo: "Dad",
+    },
+    { id: "b4", name: "Rent", amount: 500, chargeDate: 1, paid: false, type: "recurring" },
   ],
 };
 
@@ -60,6 +72,30 @@ describe("summarizeBudget", () => {
 
   it("derives the horizon view", () => {
     expect(summary.horizonView).toBe(1000 + 4000 - 500 - 1760);
+  });
+
+  it("counts only money that has yet to move", () => {
+    const settled = summarizeBudget({
+      ...budget,
+      incomeReceived: true,
+      monthlyExpenses: budget.monthlyExpenses.map((expense) => ({ ...expense, spent: 200 })),
+      bills: budget.bills.map((bill) => ({ ...bill, paid: bill.id === "b4" })),
+    });
+    expect(settled.pendingIncome).toBe(0);
+    expect(settled.budgetsRemaining).toBe(1000);
+    expect(settled.unpaidBillsTotal).toBe(60);
+    expect(settled.horizonView).toBe(1000 - 500 - 1000 - 60);
+    // The plan for the month is the same however much of it has happened.
+    expect(settled.safeToSpend).toBe(2240);
+  });
+
+  it("counts an overspent budget at what was spent", () => {
+    const over = summarizeBudget({
+      ...budget,
+      monthlyExpenses: budget.monthlyExpenses.map((expense) => ({ ...expense, spent: 1300 })),
+    });
+    expect(over.budgetsRemaining).toBe(0);
+    expect(over.monthlyExpensesTotal).toBe(1300);
   });
 
   it("reports a negative horizon when obligations exceed resources", () => {

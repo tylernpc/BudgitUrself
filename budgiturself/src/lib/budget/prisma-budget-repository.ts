@@ -15,26 +15,68 @@ import {
   toMonthlyExpenseCreateData,
   toMonthlyExpenseUpdateData,
   toTransactionCreateData,
+  type TransactionEntry,
 } from "@/lib/budget/mappers";
 import type { BudgetRepository } from "@/lib/budget/repository";
 import type {
   BillInput,
   BillUpdateInput,
-  CreditCardChargeInput,
   CreditCardInput,
+  CreditCardPaymentInput,
   CreditCardUpdateInput,
-  MonthlyExpenseContributionInput,
   MonthlyExpenseInput,
   MonthlyExpenseUpdateInput,
+  SpendingInput,
 } from "@/lib/budget/schemas";
 
 const budgetSelect = {
   bankBalance: true,
   monthlyIncome: true,
+  incomeReceived: true,
+  budgetMonth: true,
   creditCards: { orderBy: { createdAt: "asc" } },
   monthlyExpenses: { orderBy: { createdAt: "asc" } },
   bills: { orderBy: { chargeDate: "asc" } },
 } satisfies Prisma.UserSelect;
+
+type Tx = Prisma.TransactionClient;
+
+/** Takes `amount` out of the bank, or puts it on a card. Negative puts it back. */
+async function moveMoney(tx: Tx, userId: string, cardId: string | null, amount: number) {
+  if (cardId) {
+    await tx.creditCard.updateMany({
+      where: { id: cardId, userId },
+      data: { balance: { increment: amount } },
+    });
+    return;
+  }
+
+  await tx.user.update({ where: { id: userId }, data: { bankBalance: { decrement: amount } } });
+}
+
+async function record(tx: Tx, userId: string, entry: TransactionEntry) {
+  await tx.transaction.create({ data: toTransactionCreateData(userId, entry) });
+}
+
+/**
+ * Drops the newest entry matching one being reversed, and says whether there was
+ * one. `anyAmount` is for bills and income, whose figure may be edited in between.
+ */
+async function unrecord(tx: Tx, userId: string, entry: TransactionEntry, anyAmount = false) {
+  const { amount, ...where } = toTransactionCreateData(userId, entry);
+  const match = await tx.transaction.findFirst({
+    where: anyAmount ? where : { ...where, amount },
+    orderBy: { occurredAt: "desc" },
+    select: { id: true },
+  });
+
+  if (!match) {
+    return false;
+  }
+
+  const { count } = await tx.transaction.deleteMany({ where: { id: match.id } });
+  return count > 0;
+}
 
 /**
  * Prisma implementation of the `BudgetRepository` port. Every method takes
@@ -68,17 +110,131 @@ class PrismaBudgetRepository implements BudgetRepository {
     ]);
   }
 
+  /** Income already in the bank takes the bank with it, so Horizon sees the new figure. */
   async setMonthlyIncome(userId: string, monthlyIncome: number) {
-    await db.$transaction([
-      db.user.update({ where: { id: userId }, data: { monthlyIncome } }),
-      db.transaction.create({
-        data: toTransactionCreateData(userId, {
-          kind: "incomeAdjust",
-          label: "Monthly income",
-          amount: monthlyIncome,
-        }),
-      }),
+    await db.$transaction(async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { monthlyIncome: true, incomeReceived: true },
+      });
+
+      if (user.incomeReceived) {
+        await moveMoney(tx, userId, null, user.monthlyIncome.toNumber() - monthlyIncome);
+      }
+
+      await tx.user.update({ where: { id: userId }, data: { monthlyIncome } });
+      await record(tx, userId, {
+        kind: "incomeAdjust",
+        label: "Monthly income",
+        amount: monthlyIncome,
+      });
+    });
+  }
+
+  /** The `updateMany` guard makes a double tap a no-op rather than a second paycheck. */
+  async setIncomeReceived(userId: string, received: boolean) {
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, incomeReceived: !received },
+        data: { incomeReceived: received },
+      });
+
+      if (count === 0) {
+        return;
+      }
+
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { monthlyIncome: true },
+      });
+      const amount = user.monthlyIncome.toNumber();
+      const entry: TransactionEntry = { kind: "incomeReceived", label: "Paycheck", amount };
+
+      await moveMoney(tx, userId, null, received ? -amount : amount);
+      await (received ? record(tx, userId, entry) : unrecord(tx, userId, entry, true));
+    });
+  }
+
+  /** The journal entry a purchase writes, or null when it names a row the caller does not own. */
+  private async spendingEntry(
+    tx: Tx,
+    userId: string,
+    { amount, expenseId, cardId }: SpendingInput,
+  ): Promise<TransactionEntry | null> {
+    const [expense, card] = await Promise.all([
+      expenseId
+        ? tx.monthlyExpense.findFirst({
+            where: { id: expenseId, userId },
+            select: { name: true },
+          })
+        : null,
+      cardId
+        ? tx.creditCard.findFirst({ where: { id: cardId, userId }, select: { name: true } })
+        : null,
     ]);
+
+    if ((expenseId && !expense) || (cardId && !card)) {
+      return null;
+    }
+
+    const source = card?.name ?? "Bank";
+    if (expense) {
+      return { kind: "expenseSpend", label: expense.name, detail: source, amount };
+    }
+    return { kind: card ? "cardCharge" : "bankSpend", label: source, amount };
+  }
+
+  async logSpending(userId: string, input: SpendingInput) {
+    await db.$transaction(async (tx) => {
+      const entry = await this.spendingEntry(tx, userId, input);
+      if (!entry) {
+        return;
+      }
+
+      if (input.expenseId) {
+        await tx.monthlyExpense.updateMany({
+          where: { id: input.expenseId, userId },
+          data: { spent: { increment: input.amount } },
+        });
+      }
+      await moveMoney(tx, userId, input.cardId, input.amount);
+      await record(tx, userId, entry);
+    });
+  }
+
+  /** Reverses only a purchase that is still in the journal, so undoing twice changes nothing. */
+  async undoSpending(userId: string, input: SpendingInput) {
+    await db.$transaction(async (tx) => {
+      const entry = await this.spendingEntry(tx, userId, input);
+      if (!entry || !(await unrecord(tx, userId, entry))) {
+        return;
+      }
+
+      if (input.expenseId) {
+        await tx.monthlyExpense.updateMany({
+          where: { id: input.expenseId, userId },
+          data: { spent: { decrement: input.amount } },
+        });
+      }
+      await moveMoney(tx, userId, input.cardId, -input.amount);
+    });
+  }
+
+  /** Only ever moves forward, so a second tab starting the same month cannot reset it twice. */
+  async startMonth(userId: string, month: string) {
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, budgetMonth: { lt: month } },
+        data: { budgetMonth: month, incomeReceived: false },
+      });
+
+      if (count === 0) {
+        return;
+      }
+
+      await tx.bill.updateMany({ where: { userId }, data: { paid: false } });
+      await tx.monthlyExpense.updateMany({ where: { userId }, data: { spent: 0 } });
+    });
   }
 
   async addCreditCard(userId: string, input: CreditCardInput) {
@@ -93,36 +249,24 @@ class PrismaBudgetRepository implements BudgetRepository {
     });
   }
 
-  /**
-   * Interactive rather than batched because the journal entry needs the card's
-   * *name*, which `updateMany` does not hand back. Reading it inside the
-   * transaction keeps ownership scoped by `userId` exactly as `updateMany`
-   * did, and means the balance can never move without its entry, or vice
-   * versa. A card that is not the caller's simply matches nothing, which is
-   * what `updateMany` did too.
-   */
-  async addCreditCardCharge(userId: string, input: CreditCardChargeInput) {
+  /** Never pays off more than the card carries. */
+  async payCreditCard(userId: string, input: CreditCardPaymentInput) {
     await db.$transaction(async (tx) => {
-      const card = await tx.creditCard.findFirst({
-        where: { id: input.id, userId },
-        select: { name: true },
+      const { count } = await tx.creditCard.updateMany({
+        where: { id: input.id, userId, balance: { gte: input.amount } },
+        data: { balance: { decrement: input.amount } },
       });
 
-      if (!card) {
+      if (count === 0) {
         return;
       }
 
-      await tx.creditCard.update({
+      const card = await tx.creditCard.findUniqueOrThrow({
         where: { id: input.id },
-        data: { balance: { increment: input.amount } },
+        select: { name: true },
       });
-      await tx.transaction.create({
-        data: toTransactionCreateData(userId, {
-          kind: "cardCharge",
-          label: card.name,
-          amount: input.amount,
-        }),
-      });
+      await moveMoney(tx, userId, null, input.amount);
+      await record(tx, userId, { kind: "cardPayment", label: card.name, amount: input.amount });
     });
   }
 
@@ -139,32 +283,6 @@ class PrismaBudgetRepository implements BudgetRepository {
     await db.monthlyExpense.updateMany({
       where: { id: input.id, userId },
       data: toMonthlyExpenseUpdateData(input),
-    });
-  }
-
-  /** Same shape as `addCreditCardCharge` — see the note there. */
-  async addMonthlyExpenseContribution(userId: string, input: MonthlyExpenseContributionInput) {
-    await db.$transaction(async (tx) => {
-      const expense = await tx.monthlyExpense.findFirst({
-        where: { id: input.id, userId },
-        select: { name: true },
-      });
-
-      if (!expense) {
-        return;
-      }
-
-      await tx.monthlyExpense.update({
-        where: { id: input.id },
-        data: { spent: { increment: input.amount } },
-      });
-      await tx.transaction.create({
-        data: toTransactionCreateData(userId, {
-          kind: "expenseSpend",
-          label: expense.name,
-          amount: input.amount,
-        }),
-      });
     });
   }
 
@@ -212,12 +330,55 @@ class PrismaBudgetRepository implements BudgetRepository {
     return toDomainBill(row);
   }
 
+  /** A bill already paid moves the difference, or the whole amount if it now charges elsewhere. */
   async updateBill(userId: string, input: BillUpdateInput) {
     await this.assertOwnsCard(userId, input);
 
-    await db.bill.updateMany({
-      where: { id: input.id, userId },
-      data: toBillUpdateData(input),
+    await db.$transaction(async (tx) => {
+      const before = await tx.bill.findFirst({
+        where: { id: input.id, userId },
+        select: { amount: true, cardId: true, paid: true },
+      });
+
+      if (!before) {
+        return;
+      }
+
+      if (before.paid) {
+        await moveMoney(tx, userId, before.cardId, -before.amount.toNumber());
+        await moveMoney(tx, userId, input.type === "digital" ? input.cardId : null, input.amount);
+      }
+
+      await tx.bill.update({ where: { id: input.id }, data: toBillUpdateData(input) });
+    });
+  }
+
+  /** Guarded like `setIncomeReceived`: the money moves only when the flag does. */
+  async setBillPaid(userId: string, id: string, paid: boolean) {
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.bill.updateMany({
+        where: { id, userId, paid: !paid },
+        data: { paid },
+      });
+
+      if (count === 0) {
+        return;
+      }
+
+      const bill = await tx.bill.findUniqueOrThrow({
+        where: { id },
+        select: { name: true, amount: true, cardId: true, card: { select: { name: true } } },
+      });
+      const amount = bill.amount.toNumber();
+      const entry: TransactionEntry = {
+        kind: "billPaid",
+        label: bill.name,
+        detail: bill.card?.name ?? "Bank",
+        amount,
+      };
+
+      await moveMoney(tx, userId, bill.cardId, paid ? amount : -amount);
+      await (paid ? record(tx, userId, entry) : unrecord(tx, userId, entry, true));
     });
   }
 

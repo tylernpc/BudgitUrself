@@ -10,8 +10,15 @@ export interface BudgetSummary {
   recurringBillsTotal: number;
   monthlyBillsTotal: number;
   monthlyExpensesTotal: number;
+  /** What the month's budgets and bills cost in full, settled or not. */
   fixedExpensesTotal: number;
   safeToSpend: number;
+  /** Income that has not reached the bank yet. */
+  pendingIncome: number;
+  budgetsRemaining: number;
+  unpaidBillsTotal: number;
+  totalIn: number;
+  totalOut: number;
   horizonView: number;
 }
 
@@ -45,8 +52,24 @@ export function summarizeBudget(budget: Budget): BudgetSummary {
   const recurringBillsTotal = sum(recurringBills);
   const monthlyBillsTotal = digitalBillsTotal + personalBillsTotal + recurringBillsTotal;
 
-  const monthlyExpensesTotal = sum(budget.monthlyExpenses);
+  // A budget costs what was planned, or what was really spent once that is more.
+  const monthlyExpensesTotal = budget.monthlyExpenses.reduce(
+    (total, { amount, spent }) => total + Math.max(amount, spent),
+    0,
+  );
   const fixedExpensesTotal = monthlyExpensesTotal + monthlyBillsTotal;
+
+  // Horizon only counts money that has yet to move. Paying a bill, receiving
+  // income or spending from a budget changes the bank or a card by the same
+  // amount it drops out of here, so none of them move Horizon.
+  const pendingIncome = budget.incomeReceived ? 0 : budget.monthlyIncome;
+  const budgetsRemaining = budget.monthlyExpenses.reduce(
+    (total, { amount, spent }) => total + Math.max(amount - spent, 0),
+    0,
+  );
+  const unpaidBillsTotal = sum(budget.bills.filter((bill) => !bill.paid));
+  const totalIn = budget.bankBalance + pendingIncome;
+  const totalOut = creditCardDebt + budgetsRemaining + unpaidBillsTotal;
 
   return {
     creditCardDebt,
@@ -60,7 +83,12 @@ export function summarizeBudget(budget: Budget): BudgetSummary {
     monthlyExpensesTotal,
     fixedExpensesTotal,
     safeToSpend: budget.monthlyIncome - fixedExpensesTotal,
-    horizonView: budget.bankBalance + budget.monthlyIncome - creditCardDebt - fixedExpensesTotal,
+    pendingIncome,
+    budgetsRemaining,
+    unpaidBillsTotal,
+    totalIn,
+    totalOut,
+    horizonView: totalIn - totalOut,
   };
 }
 

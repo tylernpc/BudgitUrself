@@ -15,7 +15,7 @@ export function SiteFooter() {
     <>
       <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8">
         <div className="surface reveal px-6 py-10 text-center sm:px-10 sm:py-14">
-          <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          <h2 className="mx-auto max-w-2xl font-display text-4xl text-ink sm:text-5xl">
             Ready to see what is actually left?
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-ink-faint">
@@ -50,7 +50,7 @@ export function SiteFooter() {
                 <span className="grid size-8 place-items-center rounded-md border border-hairline bg-quiet">
                   <Image src="/logo.png" alt="" width={20} height={20} className="size-5" />
                 </span>
-                <span className="text-sm font-semibold tracking-tight text-ink">BudgitUrself</span>
+                <span className="font-display text-lg text-ink">BudgitUrself</span>
               </Link>
               <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-ink-faint">
                 Manual-first budgeting. You enter the money, the app does the arithmetic you keep
@@ -59,10 +59,7 @@ export function SiteFooter() {
             </div>
 
             <nav aria-labelledby="footer-company">
-              <h2
-                id="footer-company"
-                className="text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase"
-              >
+              <h2 id="footer-company" className="text-[13px] font-medium text-ink-faint">
                 Company
               </h2>
               <ul className="mt-3 space-y-2 text-sm">
@@ -75,10 +72,7 @@ export function SiteFooter() {
             </nav>
 
             <nav aria-labelledby="footer-legal">
-              <h2
-                id="footer-legal"
-                className="text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase"
-              >
+              <h2 id="footer-legal" className="text-[13px] font-medium text-ink-faint">
                 Legal
               </h2>
               <ul className="mt-3 space-y-2 text-sm">

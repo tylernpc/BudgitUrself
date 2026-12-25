@@ -24,14 +24,7 @@ import { cn } from "@/lib/utils";
 
 function Label({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span
-      className={cn(
-        "text-[10px] font-semibold tracking-[0.04em] text-ink-faint uppercase",
-        className,
-      )}
-    >
-      {children}
-    </span>
+    <span className={cn("text-[11px] font-medium text-ink-faint", className)}>{children}</span>
   );
 }
 
@@ -72,7 +65,7 @@ function HorizonIllustration() {
           Leftover
         </span>
       </div>
-      <p className="num mt-2 text-3xl font-semibold tracking-tight text-ink">$1,246.50</p>
+      <p className="num mt-2 font-display text-4xl text-ink">$1,246.50</p>
       <div className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-sm bg-chip">
         <div className="ribbon wash-violet" style={{ width: "38%" }} />
         <div className="ribbon wash-sky" style={{ width: "6%" }} />
@@ -103,7 +96,7 @@ function PositionIllustration() {
       <div className="wash wash-emerald flex items-center justify-between rounded-lg px-3 py-2.5">
         <div>
           <Label className="text-tone-emerald">Bank account</Label>
-          <p className="num text-lg font-semibold tracking-tight text-ink">$2,410.00</p>
+          <p className="num font-display text-2xl text-ink">$2,410.00</p>
         </div>
       </div>
       <Row icon={<CreditCard />} name="Chase Sapphire" amount="$340.00" meter={7} />
@@ -121,7 +114,7 @@ function FlowIllustration() {
       <div className="wash wash-sky flex items-center justify-between rounded-lg px-3 py-2.5">
         <div>
           <Label className="text-tone-sky">Monthly income · after tax</Label>
-          <p className="num text-lg font-semibold tracking-tight text-ink">$3,500.00</p>
+          <p className="num font-display text-2xl text-ink">$3,500.00</p>
         </div>
       </div>
       <Row icon={<ShoppingCart />} name="Groceries" amount="$400.00" meter={55} />
@@ -267,7 +260,7 @@ export function OnboardingTour({ pending, onFinish }: OnboardingTourProps) {
           </span>
           <span className="text-sm font-medium text-ink-faint">{slide.eyebrow}</span>
         </div>
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink">{slide.title}</h1>
+        <h1 className="mt-4 font-display text-4xl text-ink">{slide.title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-faint">{slide.body}</p>
 
         <div className="mt-6 rounded-lg border border-hairline bg-quiet p-3">

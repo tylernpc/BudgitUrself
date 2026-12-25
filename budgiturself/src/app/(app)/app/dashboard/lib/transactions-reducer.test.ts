@@ -6,6 +6,7 @@ const entry = (id: string): Transaction => ({
   id,
   kind: "cardCharge",
   label: "Amex",
+  detail: null,
   amount: 10,
   occurredAt: new Date("2026-11-02T15:00:00Z"),
 });

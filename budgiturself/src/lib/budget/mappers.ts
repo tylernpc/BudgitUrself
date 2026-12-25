@@ -33,7 +33,9 @@ import type {
  * database's to assign, and nothing outside the repository builds one of
  * these — entries are derived from a mutation, never accepted from a client.
  */
-export type TransactionEntry = Omit<Transaction, "id" | "occurredAt">;
+export type TransactionEntry = Omit<Transaction, "id" | "occurredAt" | "detail"> & {
+  detail?: string | null;
+};
 
 const transactionKindToDomain: Record<TransactionKindRow, TransactionKind> = {
   CARD_CHARGE: "cardCharge",
@@ -42,6 +44,10 @@ const transactionKindToDomain: Record<TransactionKindRow, TransactionKind> = {
   INCOME_ADJUST: "incomeAdjust",
   BILL_ADDED: "billAdded",
   BILL_REMOVED: "billRemoved",
+  BANK_SPEND: "bankSpend",
+  BILL_PAID: "billPaid",
+  CARD_PAYMENT: "cardPayment",
+  INCOME_RECEIVED: "incomeReceived",
 };
 
 const transactionKindToRow: Record<TransactionKind, TransactionKindRow> = {
@@ -51,6 +57,10 @@ const transactionKindToRow: Record<TransactionKind, TransactionKindRow> = {
   incomeAdjust: "INCOME_ADJUST",
   billAdded: "BILL_ADDED",
   billRemoved: "BILL_REMOVED",
+  bankSpend: "BANK_SPEND",
+  billPaid: "BILL_PAID",
+  cardPayment: "CARD_PAYMENT",
+  incomeReceived: "INCOME_RECEIVED",
 };
 
 /**
@@ -101,6 +111,7 @@ export function toDomainBill(row: BillRow): Bill {
     name: row.name,
     amount: row.amount.toNumber(),
     chargeDate: row.chargeDate,
+    paid: row.paid,
   };
 
   if (row.type === "DIGITAL") {
@@ -125,6 +136,7 @@ export function toDomainTransaction(row: TransactionRow): Transaction {
     id: row.id,
     kind: transactionKindToDomain[row.kind],
     label: row.label,
+    detail: row.detail,
     amount: row.amount.toNumber(),
     occurredAt: row.occurredAt,
   };
@@ -134,6 +146,8 @@ export function toDomainTransaction(row: TransactionRow): Transaction {
 export interface BudgetRow {
   bankBalance: Prisma.Decimal;
   monthlyIncome: Prisma.Decimal;
+  incomeReceived: boolean;
+  budgetMonth: string;
   creditCards: CreditCardRow[];
   monthlyExpenses: MonthlyExpenseRow[];
   bills: BillRow[];
@@ -143,6 +157,8 @@ export function toDomainBudget(row: BudgetRow): Budget {
   return {
     bankBalance: row.bankBalance.toNumber(),
     monthlyIncome: row.monthlyIncome.toNumber(),
+    incomeReceived: row.incomeReceived,
+    month: row.budgetMonth,
     creditCards: row.creditCards.map(toDomainCreditCard),
     monthlyExpenses: row.monthlyExpenses.map(toDomainMonthlyExpense),
     bills: row.bills.map(toDomainBill),
@@ -244,6 +260,7 @@ export function toTransactionCreateData(
     userId,
     kind: transactionKindToRow[entry.kind],
     label: entry.label,
+    detail: entry.detail ?? null,
     amount: entry.amount,
   };
 }

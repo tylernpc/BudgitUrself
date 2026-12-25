@@ -13,30 +13,36 @@
    ========================================================================== */
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 
   /* Light — the default. */
-  --canvas: #f5f5f6;
+  --canvas: #ffffff;
   --panel: #ffffff;
   --raised: #ffffff;
-  --quiet: #f7f7f8;
-  --quiet-hover: #f0f0f2;
-  --chip: #ebebee;
+  --sheet: #ffffff;
+  --quiet: #f8f8f8;
+  --quiet-hover: #f2f2f2;
+  --chip: #f2f2f2;
+  --chip-hover: #e5e5e5;
 
-  --ink: #111113;
-  --ink-muted: #3f3f46;
-  --ink-faint: #6b6b75;
-  --ink-ghost: #8d8d97;
+  --ink: #0f0f0f;
+  --ink-muted: #272727;
+  --ink-faint: #606060;
+  --ink-ghost: #717171;
 
-  --hairline: #e4e4e7;
-  --hairline-strong: #cfcfd4;
+  --hairline: #e5e5e5;
+  --hairline-strong: #cccccc;
 
-  --brand: #2563eb;
-  --brand-hover: #1d4ed8;
+  --brand: #047857;
+  --brand-hover: #065f46;
   --brand-foreground: #ffffff;
+  --focus: #065fd4;
+  --alert: #e6002e;
+  --alert-wash: #ffe0e4;
+  --good-wash: #d6f2e4;
 
-  --panel-shadow: 0 1px 2px rgb(17 17 19 / 0.04);
-  --modal-shadow: 0 24px 48px -12px rgb(17 17 19 / 0.25);
+  --panel-shadow: 0 0 #0000;
+  --modal-shadow: 0 4px 32px rgb(0 0 0 / 0.16);
 
   --tone-cyan: #0e7490;
   --tone-sky: #0369a1;
@@ -51,27 +57,33 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #0b0b0c;
-    --panel: #141416;
-    --raised: #202024;
-    --quiet: #19191c;
-    --quiet-hover: #1f1f23;
-    --chip: #232327;
+    --canvas: #0f0f0f;
+    --panel: #0f0f0f;
+    --raised: #121212;
+    --sheet: #1b1b1b;
+    --quiet: #1a1a1a;
+    --quiet-hover: #272727;
+    --chip: #272727;
+    --chip-hover: #3f3f3f;
 
-    --ink: #f4f4f5;
-    --ink-muted: #d4d4d8;
-    --ink-faint: #a1a1aa;
-    --ink-ghost: #74747e;
+    --ink: #f1f1f1;
+    --ink-muted: #dddddd;
+    --ink-faint: #aaaaaa;
+    --ink-ghost: #8a8a8a;
 
-    --hairline: #27272b;
-    --hairline-strong: #3a3a40;
+    --hairline: #303030;
+    --hairline-strong: #4a4a4a;
 
-    --brand: #3b82f6;
-    --brand-hover: #60a5fa;
-    --brand-foreground: #ffffff;
+    --brand: #34d399;
+    --brand-hover: #6ee7b7;
+    --brand-foreground: #0f0f0f;
+    --focus: #3ea6ff;
+    --alert: #ff3355;
+    --alert-wash: #4a1420;
+    --good-wash: #0f3d2c;
 
-    --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-    --modal-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.7);
+    --panel-shadow: 0 0 #0000;
+    --modal-shadow: 0 4px 32px rgb(0 0 0 / 0.6);
 
     --tone-cyan: #22d3ee;
     --tone-sky: #38bdf8;
@@ -94,8 +106,8 @@
   --card-foreground: var(--ink);
   --popover: var(--panel);
   --popover-foreground: var(--ink);
-  --primary: var(--brand);
-  --primary-foreground: var(--brand-foreground);
+  --primary: var(--ink);
+  --primary-foreground: var(--canvas);
   --secondary: var(--quiet);
   --secondary-foreground: var(--ink);
   --muted: var(--quiet);
@@ -105,12 +117,11 @@
   --destructive: var(--tone-rose);
   --border: var(--hairline);
   --input: var(--hairline-strong);
-  --ring: var(--brand);
+  --ring: var(--focus);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-roboto);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -142,9 +153,11 @@
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
+  --color-sheet: var(--sheet);
   --color-quiet: var(--quiet);
   --color-quiet-hover: var(--quiet-hover);
   --color-chip: var(--chip);
+  --color-chip-hover: var(--chip-hover);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-faint: var(--ink-faint);
@@ -155,6 +168,14 @@
   --color-brand-hover: var(--brand-hover);
   --color-brand-foreground: var(--brand-foreground);
 
+  --color-focus: var(--focus);
+  --color-alert: var(--alert);
+  --color-alert-wash: var(--alert-wash);
+  --color-good-wash: var(--good-wash);
+  --color-hero: var(--hero);
+  --color-fill: var(--fill);
+  --color-on-fill: var(--on-fill);
+
   --color-tone-cyan: var(--tone-cyan);
   --color-tone-sky: var(--tone-sky);
   --color-tone-emerald: var(--tone-emerald);
@@ -162,6 +183,84 @@
   --color-tone-violet: var(--tone-violet);
   --color-tone-indigo: var(--tone-indigo);
   --color-tone-amber: var(--tone-amber);
+}
+
+/* Each section of the app owns a colour: `hero` fills the top of its screen, and
+   `fill` marks what is selected, done or primary on it and on the sheets it
+   opens. A class rather than a prop, because sheets are portalled to <body>. */
+:root,
+.theme-horizon {
+  --hero: #047857;
+  --fill: #047857;
+  --on-fill: #ffffff;
+}
+.theme-short {
+  --hero: #c4002b;
+  --fill: #c4002b;
+  --on-fill: #ffffff;
+}
+.theme-empty {
+  --hero: #3f3f46;
+  --fill: #047857;
+  --on-fill: #ffffff;
+}
+.theme-flow {
+  --hero: #5b21b6;
+  --fill: #5b21b6;
+  --on-fill: #ffffff;
+}
+.theme-bills {
+  --hero: #075985;
+  --fill: #075985;
+  --on-fill: #ffffff;
+}
+.theme-activity {
+  --hero: #0f0f0f;
+  --fill: #0f0f0f;
+  --on-fill: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  .theme-horizon {
+    --hero: #065f46;
+    --fill: #34d399;
+    --on-fill: #0f0f0f;
+  }
+  .theme-short {
+    --hero: #9f0f2c;
+    --fill: #ff3355;
+    --on-fill: #0f0f0f;
+  }
+  .theme-empty {
+    --hero: #333338;
+    --fill: #34d399;
+    --on-fill: #0f0f0f;
+  }
+  .theme-flow {
+    --hero: #4c1d95;
+    --fill: #a78bfa;
+    --on-fill: #1e1038;
+  }
+  .theme-bills {
+    --hero: #0c4a6e;
+    --fill: #38bdf8;
+    --on-fill: #06202e;
+  }
+  .theme-activity {
+    --hero: #272727;
+    --fill: #f1f1f1;
+    --on-fill: #0f0f0f;
+  }
+}
+
+/* Headings and headline figures: bold, tight and narrow, after the
+   typeface YouTube sets its video titles in. Everything else stays in Roboto. */
+@utility font-display {
+  font-family: var(--font-roboto-flex), var(--font-roboto), sans-serif;
+  font-stretch: 50%;
+  font-weight: 600;
+  letter-spacing: -0.005em;
 }
 
 @layer base {
@@ -189,7 +288,7 @@
   .surface {
     position: relative;
     isolation: isolate;
-    border-radius: 0.75rem;
+    border-radius: 1rem;
     border: 1px solid var(--hairline);
     background: var(--panel);
     box-shadow: var(--panel-shadow);
@@ -197,7 +296,7 @@
 
   /* A row inside a panel. */
   .surface-quiet {
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     border: 1px solid var(--hairline);
     background: var(--quiet);
     transition:
@@ -252,11 +351,11 @@
   }
 
   .meter-fill {
-    background-color: var(--brand);
+    background-color: var(--ink);
   }
 
   .meter-fill-hot {
-    background-color: var(--tone-rose);
+    background-color: var(--alert);
   }
 
   @media (hover: hover) and (pointer: fine) {

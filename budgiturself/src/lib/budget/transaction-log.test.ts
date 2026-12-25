@@ -8,6 +8,12 @@ describe("transactionAmount", () => {
     expect(transactionAmount("expenseSpend")).toEqual({ tone: "spend", prefix: "−" });
   });
 
+  it("signs money that reached or left the bank, but not a card payment", () => {
+    expect(transactionAmount("billPaid")).toEqual({ tone: "spend", prefix: "−" });
+    expect(transactionAmount("incomeReceived")).toEqual({ tone: "credit", prefix: "+" });
+    expect(transactionAmount("cardPayment")).toEqual({ tone: "neutral", prefix: "" });
+  });
+
   /**
    * These two store the new absolute figure, so a sign would assert a delta
    * the app never computed — "+$2,400.00" on a balance correction reads as

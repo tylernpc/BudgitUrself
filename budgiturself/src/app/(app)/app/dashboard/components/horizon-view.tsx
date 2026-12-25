@@ -7,51 +7,37 @@ import { cn } from "@/lib/utils";
 import { AnimatedCurrency } from "./animated-number";
 import { SectionLabel } from "./panel";
 
-interface HorizonViewProps {
-  bankBalance: number;
-  monthlyIncome: number;
-  summary: BudgetSummary;
-}
-
-export function HorizonView({ bankBalance, monthlyIncome, summary }: HorizonViewProps) {
+export function HorizonView({ summary }: { summary: BudgetSummary }) {
   const clear = summary.horizonView >= 0;
-  const totalIncoming = bankBalance + monthlyIncome;
 
-  // Allocation bar: the same figures the summary already computed, laid out
-  // against whichever is larger — what comes in, or what is spoken for.
-  const scale = Math.max(monthlyIncome, summary.fixedExpensesTotal + summary.creditCardDebt, 1);
+  // The bar is everything coming in, split into what it is spoken for and what
+  // is left, so the pieces add up to the total above them.
+  const scale = Math.max(summary.totalIn, summary.totalOut, 1);
   const segments = [
     {
-      label: "Expenses",
-      value: summary.monthlyExpensesTotal,
+      label: "Budgets",
+      value: summary.budgetsRemaining,
       bar: "ribbon wash-violet",
       dot: "bg-tone-violet",
     },
     {
       label: "Bills",
-      value: summary.monthlyBillsTotal,
+      value: summary.unpaidBillsTotal,
       bar: "ribbon wash-sky",
       dot: "bg-tone-sky",
     },
     {
-      label: "Credit cards",
+      label: "Cards",
       value: summary.creditCardDebt,
       bar: "ribbon wash-amber",
       dot: "bg-tone-amber",
     },
-    clear || summary.safeToSpend >= 0
-      ? {
-          label: "Left over",
-          value: Math.max(summary.safeToSpend, 0),
-          bar: "ribbon wash-emerald",
-          dot: "bg-tone-emerald",
-        }
-      : {
-          label: "Shortfall",
-          value: Math.abs(summary.safeToSpend),
-          bar: "ribbon wash-rose",
-          dot: "bg-tone-rose",
-        },
+    {
+      label: "Left",
+      value: Math.max(summary.horizonView, 0),
+      bar: "ribbon wash-emerald",
+      dot: "bg-tone-emerald",
+    },
   ].filter((segment) => segment.value > 0);
 
   return (
@@ -59,7 +45,7 @@ export function HorizonView({ bankBalance, monthlyIncome, summary }: HorizonView
       <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-14">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <SectionLabel>The Horizon View</SectionLabel>
+            <SectionLabel>Horizon</SectionLabel>
             <span
               className={cn(
                 "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium",
@@ -75,27 +61,20 @@ export function HorizonView({ bankBalance, monthlyIncome, summary }: HorizonView
 
           <p
             className={cn(
-              "mt-3 text-[2.5rem] leading-none font-semibold tracking-tight sm:text-5xl",
+              "mt-3 font-display text-[3.5rem] leading-none sm:text-6xl",
               clear ? "text-ink" : "text-tone-rose",
             )}
           >
             <AnimatedCurrency value={summary.horizonView} duration={1400} />
           </p>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-faint">
-            This is what you&apos;re on track to have available at the beginning of the month, after
-            all your bills and expenses are accounted for.
-          </p>
         </div>
 
         {segments.length > 0 && (
           <div>
-            <SectionLabel>Monthly income breakdown</SectionLabel>
-            <p className="mt-1.5 text-xs text-ink-ghost">
-              <span className="num font-medium text-ink-muted">
-                {formatCurrency(totalIncoming)}
-              </span>{" "}
-              <span>
-                ({formatCurrency(bankBalance)} liquid + {formatCurrency(monthlyIncome)} income)
+            <p className="flex items-baseline gap-2">
+              <SectionLabel>In</SectionLabel>
+              <span className="num font-display text-2xl text-ink">
+                {formatCurrency(summary.totalIn)}
               </span>
             </p>
             <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-sm bg-chip">

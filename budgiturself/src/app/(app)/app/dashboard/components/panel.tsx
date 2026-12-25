@@ -21,11 +21,10 @@ interface PanelHeaderProps {
   icon: ReactNode;
   accent: Accent;
   title: string;
-  description?: string;
   action?: ReactNode;
 }
 
-export function PanelHeader({ icon, accent, title, description, action }: PanelHeaderProps) {
+export function PanelHeader({ icon, accent, title, action }: PanelHeaderProps) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline px-5 py-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
@@ -38,8 +37,7 @@ export function PanelHeader({ icon, accent, title, description, action }: PanelH
           {icon}
         </span>
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold tracking-tight text-ink">{title}</h2>
-          {description && <p className="mt-0.5 text-[13px] text-ink-faint">{description}</p>}
+          <h2 className="font-display text-xl text-ink">{title}</h2>
         </div>
       </div>
       {action}
@@ -53,13 +51,6 @@ export function PanelBody({ className, children }: { className?: string; childre
 
 export function SectionLabel({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <span
-      className={cn(
-        "text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase",
-        className,
-      )}
-    >
-      {children}
-    </span>
+    <span className={cn("text-[13px] font-medium text-ink-faint", className)}>{children}</span>
   );
 }

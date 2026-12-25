@@ -39,7 +39,7 @@ export function SubtleButton({
       size="sm"
       variant="outline"
       onClick={onClick}
-      className={cn("h-8 px-3 text-[13px] font-medium", className)}
+      className={cn("h-8 bg-ink/10 px-3 text-[13px] font-medium hover:bg-ink/15", className)}
     >
       {children}
     </Button>
@@ -47,7 +47,7 @@ export function SubtleButton({
 }
 
 const iconButton =
-  "size-8 shrink-0 rounded-md text-ink-ghost transition-colors hover:bg-chip hover:text-ink";
+  "size-8 shrink-0 rounded-full text-ink-ghost transition-colors hover:bg-chip hover:text-ink";
 
 export function ChargeButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (

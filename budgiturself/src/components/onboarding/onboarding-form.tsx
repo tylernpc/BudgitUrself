@@ -102,13 +102,7 @@ export function OnboardingForm({
 
   return (
     <>
-      <p className="text-sm font-medium text-ink-faint">Welcome</p>
-      <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink">
-        Let&apos;s set up your account
-      </h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-faint">
-        Tell us what to call you. You can change any of this later in Settings.
-      </p>
+      <h1 className="font-display text-5xl text-ink">What&apos;s your name?</h1>
 
       <form onSubmit={handleSubmit} className="space-y-6 pt-6">
         <div className="space-y-2.5">
@@ -124,7 +118,6 @@ export function OnboardingForm({
             maxLength={60}
             value={firstName}
             onChange={(event) => setFirstName(event.target.value)}
-            placeholder="What should we call you?"
             className="h-10"
           />
         </div>
@@ -138,9 +131,7 @@ export function OnboardingForm({
             className="size-14 sm:size-14"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-medium text-ink-muted">Profile photo</p>
-            <p className="mt-0.5 text-xs text-ink-faint">Optional — you can add one later.</p>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outline"

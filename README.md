@@ -35,11 +35,11 @@ That figure is **the Horizon View** — what you are on track to have at the sta
 every obligation is counted:
 
 ```
-horizon view = bank balance + monthly income − credit card debt − fixed expenses
-                                                                  └─ monthly expenses + monthly bills
+horizon view = bank balance + income still to come − credit card debt − budgets left to spend − unpaid bills
 ```
 
-Four numbers, honestly counted. Nothing is estimated on your behalf — that is the whole point. The
+Five numbers, honestly counted. Paying a bill or getting paid doesn't move it: that money was already
+counted. Nothing is estimated on your behalf — that is the whole point. The
 full model, in the words it was first written in, lives in [docs/budget-model.md](docs/budget-model.md);
 it is the source of truth for anything that touches the math.
 
@@ -54,6 +54,9 @@ it is the source of truth for anything that touches the math.
   each sorted by the day of the month it actually lands.
 - **Everything is editable in place** — cards, expenses and bills are added, edited and deleted from
   the dashboard itself, and every number above recalculates immediately.
+- **Keeps up with the month** — check off bills and paychecks as they land, log spending against a
+  budget and the card that paid for it, and start each month fresh.
+- **Installable** — add it to a phone's home screen and it runs full screen.
 
 ## Screens
 

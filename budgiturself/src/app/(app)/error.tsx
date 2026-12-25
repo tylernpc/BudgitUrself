@@ -16,7 +16,7 @@ export default function AppError({
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Something went wrong</h1>
+      <h1 className="font-display text-4xl text-ink">Something went wrong</h1>
       <p className="text-sm text-ink-faint">
         We could not load this page. Try again, and if it keeps happening the issue is on our side.
       </p>

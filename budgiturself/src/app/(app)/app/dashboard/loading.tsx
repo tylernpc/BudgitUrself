@@ -6,16 +6,19 @@ function Skeleton({ className }: { className: string }) {
 
 export default function DashboardLoading() {
   return (
-    <div className="min-h-screen bg-canvas">
-      <div className="h-14 border-b border-hairline bg-panel" />
-      <div className="mx-auto max-w-7xl space-y-6 px-4 pt-10 sm:px-6 sm:pt-12 lg:px-8">
+    <>
+      <div className="flex min-h-dvh flex-col bg-hero lg:hidden">
+        <div className="h-[330px]" />
+        <div className="flex-1 rounded-t-[28px] bg-canvas" />
+      </div>
+      <div className="mx-auto hidden max-w-7xl space-y-6 px-8 pt-28 lg:block">
         <Skeleton className="h-9 w-56" />
         <Skeleton className="h-[320px]" />
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-2 gap-6">
           <Skeleton className="h-[520px]" />
           <Skeleton className="h-[520px]" />
         </div>
       </div>
-    </div>
+    </>
   );
 }

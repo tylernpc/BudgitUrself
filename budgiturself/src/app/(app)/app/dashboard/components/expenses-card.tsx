@@ -1,4 +1,4 @@
-import { Home, Receipt, TrendingUp, Users } from "lucide-react";
+import { Check, Home, Receipt, TrendingUp, Users } from "lucide-react";
 import { utilization } from "@/lib/budget/calculations";
 import type { BudgetSummary } from "@/lib/budget/calculations";
 import type { MonthlyExpense } from "@/lib/budget/types";
@@ -14,11 +14,13 @@ interface ExpensesCardProps {
   monthlyIncome: number;
   monthlyExpenses: MonthlyExpense[];
   summary: BudgetSummary;
+  incomeReceived: boolean;
   onEditIncome: () => void;
+  onToggleIncome: () => void;
   onAddExpense: () => void;
   onEditExpense: (expense: MonthlyExpense) => void;
   onAddContribution: (expense: MonthlyExpense) => void;
-  onRemoveExpense: (id: string) => void;
+  onRemoveExpense: (expense: MonthlyExpense) => void;
 }
 
 /** Rows the user cannot delete here — they are totals rolled up from the bills panel. */
@@ -55,7 +57,9 @@ export function ExpensesCard({
   monthlyIncome,
   monthlyExpenses,
   summary,
+  incomeReceived,
   onEditIncome,
+  onToggleIncome,
   onAddExpense,
   onEditExpense,
   onAddContribution,
@@ -65,28 +69,31 @@ export function ExpensesCard({
 
   return (
     <Panel className="flex h-full flex-col">
-      <PanelHeader
-        icon={<TrendingUp />}
-        accent="emerald"
-        title="Monthly flow"
-        description="What comes in each month, and everything it is spoken for."
-      />
+      <PanelHeader icon={<TrendingUp />} accent="emerald" title="Monthly flow" />
 
       <PanelBody className="flex flex-1 flex-col gap-6">
         <div className="wash wash-sky flex items-center justify-between gap-4 rounded-lg px-4 py-3.5">
           <div className="min-w-0">
             <SectionLabel className="text-tone-sky">Monthly income · after tax</SectionLabel>
-            <p className="mt-1 text-2xl font-semibold tracking-tight text-ink">
+            <p className="mt-1 font-display text-4xl text-ink">
               <AnimatedCurrency value={monthlyIncome} />
             </p>
           </div>
-          <SubtleButton onClick={onEditIncome}>Edit</SubtleButton>
+          <div className="flex shrink-0 gap-2">
+            {monthlyIncome > 0 && (
+              <SubtleButton onClick={onToggleIncome}>
+                {incomeReceived && <Check className="size-3.5" />}
+                {incomeReceived ? "Received" : "Mark received"}
+              </SubtleButton>
+            )}
+            <SubtleButton onClick={onEditIncome}>Edit</SubtleButton>
+          </div>
         </div>
 
         <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-ink">Fixed expenses</h3>
+              <h3 className="font-display text-lg text-ink">Fixed expenses</h3>
               <span className="num rounded-md border border-hairline bg-quiet px-2 py-0.5 text-xs font-medium text-ink-muted">
                 {formatCurrency(summary.monthlyExpensesTotal)}
               </span>
@@ -153,7 +160,7 @@ export function ExpensesCard({
                   )}
                   <RemoveBadge
                     label={`Remove ${expense.name}`}
-                    onClick={() => onRemoveExpense(expense.id)}
+                    onClick={() => onRemoveExpense(expense)}
                   />
                 </li>
               );
@@ -195,10 +202,7 @@ export function ExpensesCard({
               Total after expenses
             </SectionLabel>
             <p
-              className={cn(
-                "mt-1.5 text-3xl font-semibold tracking-tight",
-                clear ? "text-ink" : "text-tone-rose",
-              )}
+              className={cn("mt-1.5 font-display text-4xl", clear ? "text-ink" : "text-tone-rose")}
             >
               <AnimatedCurrency value={summary.safeToSpend} />
             </p>

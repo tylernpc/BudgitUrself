@@ -36,7 +36,7 @@ function PanelHead({ icon, tone, title }: { icon: React.ReactNode; tone: string;
       >
         {icon}
       </span>
-      <h3 className="text-sm font-semibold tracking-tight text-ink">{title}</h3>
+      <h3 className="font-display text-lg text-ink">{title}</h3>
     </header>
   );
 }
@@ -70,7 +70,7 @@ export function InteractiveDemo() {
     <section id="try-it" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="reveal mx-auto max-w-2xl text-center">
         <span className="text-sm font-semibold text-brand">Try it</span>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+        <h2 className="mt-2 font-display text-4xl text-ink sm:text-5xl">
           The whole idea, in three boxes
         </h2>
         <p className="mt-3 text-base leading-relaxed text-ink-faint">
@@ -134,10 +134,8 @@ export function InteractiveDemo() {
               </div>
             ))}
             <div className="wash wash-amber flex items-center justify-between rounded-lg px-4 py-3">
-              <span className="text-[11px] font-semibold tracking-[0.04em] text-tone-amber uppercase">
-                Total expenses
-              </span>
-              <span className="num text-lg font-semibold text-ink">
+              <span className="text-[13px] font-medium text-tone-amber">Total expenses</span>
+              <span className="num font-display text-2xl text-ink">
                 {formatWholeCurrency(totalExpenses)}
               </span>
             </div>
@@ -150,12 +148,10 @@ export function InteractiveDemo() {
             <div
               className={cn("wash rounded-lg px-4 py-4", clear ? "wash-surplus" : "wash-shortfall")}
             >
-              <span className="text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase">
-                Free to spend
-              </span>
+              <span className="text-[13px] font-medium text-ink-faint">Free to spend</span>
               <p
                 className={cn(
-                  "num mt-1.5 text-4xl font-semibold tracking-tight",
+                  "num mt-1.5 font-display text-5xl",
                   clear ? "text-ink" : "text-tone-rose",
                 )}
               >

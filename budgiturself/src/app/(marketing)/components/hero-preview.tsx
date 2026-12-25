@@ -29,23 +29,19 @@ export function HeroPreview() {
     <div className="surface overflow-hidden">
       <div className="px-5 py-5 sm:px-7 sm:py-6">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase">
-            The Horizon View
-          </span>
+          <span className="text-[13px] font-medium text-ink-faint">The Horizon View</span>
           <span className="inline-flex items-center gap-1 rounded-md border border-tone-emerald/30 bg-tone-emerald/10 px-2 py-0.5 text-[11px] font-medium text-tone-emerald">
             <ArrowUpRight className="size-3" />
             Leftover
           </span>
         </div>
 
-        <p className="num mt-3 text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+        <p className="num mt-3 font-display text-5xl text-ink sm:text-6xl">
           {formatCurrency(horizon)}
         </p>
 
         <div className="mt-6 border-t border-hairline pt-5">
-          <span className="text-[11px] font-semibold tracking-[0.04em] text-ink-faint uppercase">
-            Monthly income breakdown
-          </span>
+          <span className="text-[13px] font-medium text-ink-faint">Monthly income breakdown</span>
           <p className="mt-1.5 text-xs text-ink-ghost">
             <span className="num font-medium text-ink-muted">
               {formatCurrency(BANK_BALANCE + MONTHLY_INCOME)}

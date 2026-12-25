@@ -1,52 +1,61 @@
 "use client";
 
-import { CalendarClock, Compass, ReceiptText, TrendingUp } from "lucide-react";
+import { CalendarDays, Compass, Plus, ReceiptText, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type DashboardPage = "overview" | "flow" | "bills" | "transactions";
+export type DashboardPage = "overview" | "flow" | "bills" | "activity";
 
-const PAGES: { id: DashboardPage; label: string; icon: typeof Compass }[] = [
+type Tab = { id: DashboardPage; label: string; icon: typeof Compass };
+
+const LEFT: Tab[] = [
   { id: "overview", label: "Overview", icon: Compass },
   { id: "flow", label: "Flow", icon: TrendingUp },
-  { id: "bills", label: "Bills", icon: CalendarClock },
-  { id: "transactions", label: "Transactions", icon: ReceiptText },
+];
+const RIGHT: Tab[] = [
+  { id: "bills", label: "Bills", icon: CalendarDays },
+  { id: "activity", label: "Activity", icon: ReceiptText },
 ];
 
-/** Floating pill that pages the dashboard on small screens — hidden at `lg` and up, where everything lives on one continuous page. */
-export function MobileDashboardNav({
-  active,
-  onChange,
-}: {
+interface MobileDashboardNavProps {
   active: DashboardPage;
   onChange: (page: DashboardPage) => void;
-}) {
+  onSpend: () => void;
+}
+
+/** Pages the dashboard below `lg`, where everything lives on one page. */
+export function MobileDashboardNav({ active, onChange, onSpend }: MobileDashboardNavProps) {
+  const tab = ({ id, label, icon: Icon }: Tab) => (
+    <button
+      key={id}
+      type="button"
+      aria-current={id === active ? "page" : undefined}
+      onClick={() => onChange(id)}
+      className={cn(
+        "flex w-[66px] flex-col items-center gap-1 rounded-xl pt-1 text-[11px] focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none",
+        id === active ? "font-medium text-ink" : "text-ink-faint",
+      )}
+    >
+      <Icon className="size-6" />
+      {label}
+    </button>
+  );
+
   return (
     <nav
       aria-label="Dashboard sections"
-      className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      {/* Widened from `w-4/5 max-w-sm` when Transactions made it a four-up. */}
-      <div className="flex w-[92%] max-w-md items-stretch justify-around rounded-full border border-hairline bg-panel p-1 shadow-[var(--modal-shadow)]">
-        {PAGES.map((page) => {
-          const Icon = page.icon;
-          const isActive = page.id === active;
-
-          return (
-            <button
-              key={page.id}
-              type="button"
-              aria-current={isActive ? "page" : undefined}
-              onClick={() => onChange(page.id)}
-              className={cn(
-                "flex flex-1 flex-col items-center gap-0.5 rounded-full py-2 text-[10px] leading-tight font-medium transition-colors",
-                isActive ? "bg-quiet-hover text-ink" : "text-ink-ghost",
-              )}
-            >
-              <Icon className={cn("size-5", isActive && "text-brand")} />
-              {page.label}
-            </button>
-          );
-        })}
+      <div className="mx-auto flex h-[66px] max-w-xl items-start justify-around px-2 pt-2">
+        {LEFT.map(tab)}
+        <button
+          type="button"
+          aria-label="Log spending"
+          onClick={onSpend}
+          className="grid size-[46px] place-items-center rounded-full bg-chip text-ink transition-[background-color,scale] hover:bg-chip-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none active:scale-90"
+        >
+          <Plus className="size-[26px]" />
+        </button>
+        {RIGHT.map(tab)}
       </div>
     </nav>
   );

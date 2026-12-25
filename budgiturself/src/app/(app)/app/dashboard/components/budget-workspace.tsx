@@ -1,22 +1,36 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
-import { Loader2, TriangleAlert } from "lucide-react";
+import {
+  useEffect,
+  useEffectEvent,
+  useOptimistic,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
+import { unstable_rethrow } from "next/navigation";
 import { summarizeBudget } from "@/lib/budget/calculations";
+import { monthName } from "@/lib/budget/month";
+import type { BillInput, SpendingInput } from "@/lib/budget/schemas";
 import type { Bill, Budget, CreditCard, MonthlyExpense, Transaction } from "@/lib/budget/types";
+import { formatCurrency } from "@/lib/format";
 import {
   addBillAction,
   addCreditCardAction,
-  addCreditCardChargeAction,
   addMonthlyExpenseAction,
-  addMonthlyExpenseContributionAction,
   clearTransactionsAction,
+  logSpendingAction,
+  payCreditCardAction,
   removeBillAction,
   removeCreditCardAction,
   removeMonthlyExpenseAction,
   removeTransactionAction,
   setBankBalanceAction,
+  setBillPaidAction,
+  setIncomeReceivedAction,
   setMonthlyIncomeAction,
+  startMonthAction,
+  undoSpendingAction,
   updateBillAction,
   updateCreditCardAction,
   updateMonthlyExpenseAction,
@@ -24,279 +38,526 @@ import {
 } from "../lib/actions";
 import { budgetReducer, type OptimisticBudgetAction } from "../lib/budget-reducer";
 import { transactionsReducer, type OptimisticTransactionAction } from "../lib/transactions-reducer";
-import { BillDialog } from "./bill-dialog";
-import { AddChargeDialog } from "./add-charge-dialog";
-import { AddCreditCardDialog } from "./add-credit-card-dialog";
-import { AddExpenseContributionDialog } from "./add-expense-contribution-dialog";
-import { MonthlyExpenseDialog } from "./monthly-expense-dialog";
+import { useToday } from "../lib/use-today";
+import { ActivityScreen } from "./activity-screen";
+import { ActivitySheet, ClearActivitySheet } from "./activity-sheet";
+import { AmountSheet } from "./amount-sheet";
+import { BillSheet } from "./bill-sheet";
+import { BillsScreen } from "./bills-screen";
+import { BudgetSheet } from "./budget-sheet";
+import { CardSheet } from "./card-sheet";
 import { CurrentStateCard } from "./current-state-card";
-import { EditBankBalanceDialog } from "./edit-bank-balance-dialog";
-import { EditCreditCardDialog } from "./edit-credit-card-dialog";
-import { EditIncomeDialog } from "./edit-income-dialog";
 import { ExpensesCard } from "./expenses-card";
+import { FlowScreen, type BudgetDraft } from "./flow-screen";
 import { HorizonView } from "./horizon-view";
 import { MobileDashboardNav, type DashboardPage } from "./mobile-dashboard-nav";
 import { MonthlyBillsCard } from "./monthly-bills-card";
+import { NewMonthScreen } from "./new-month-screen";
+import { horizonTheme, OverviewScreen } from "./overview-screen";
 import { Reveal } from "./reveal";
+import { SettingsButton, type Profile } from "./settings-button";
+import { PrimaryButton, type SectionTheme } from "./sheet";
+import { SpendSheet } from "./spend-sheet";
+import { ThemeColor } from "./theme-color";
+import { Toast } from "./toast";
 import { TransactionsCard } from "./transactions-card";
 
-type DialogName = "monthlyExpense" | "bill" | "income" | "creditCard" | "bankBalance";
+/** Which sheet is up, and what it is about. */
+type SheetState =
+  | { name: "bank" }
+  | { name: "income" }
+  | { name: "spend"; expenseId?: string; cardId?: string }
+  | { name: "card"; card: CreditCard | null }
+  | { name: "bill"; bill: Bill | null; suggestedName?: string }
+  | { name: "budget"; expense: MonthlyExpense | null; draft?: BudgetDraft }
+  | { name: "activity"; transaction: Transaction }
+  | { name: "clearActivity" };
 
-export function BudgetWorkspace({
-  budget,
-  transactions,
-}: {
+interface Undoable {
+  label: string;
+  /** Reverses something already saved. */
+  undo?: () => void;
+  /**
+   * A deletion that has only been hidden. It is saved once the chance to undo
+   * it has passed, so undoing never has to rebuild a row.
+   */
+  removal?: { action: OptimisticBudgetAction; save: () => Promise<ActionResult> };
+}
+
+const UNDO_MS = 5000;
+
+/** Stands in for the Server Actions when the dashboard runs on dummy data — see `/dev/dashboard`. */
+export interface PreviewHandlers {
+  onBudgetAction: (action: OptimisticBudgetAction) => void;
+  onTransactionAction: (action: OptimisticTransactionAction) => void;
+}
+
+interface BudgetWorkspaceProps {
   budget: Budget;
   transactions: Transaction[];
-}) {
-  const [openDialog, setOpenDialog] = useState<DialogName | null>(null);
-  // Held separately from `openDialog`: these dialogs need to know *which* card.
-  const [editingCard, setEditingCard] = useState<CreditCard | null>(null);
-  const [chargingCard, setChargingCard] = useState<CreditCard | null>(null);
-  const [editingBill, setEditingBill] = useState<Bill | null>(null);
-  const [editingExpense, setEditingExpense] = useState<MonthlyExpense | null>(null);
-  const [chargingExpense, setChargingExpense] = useState<MonthlyExpense | null>(null);
+  profile: Profile;
+  /** Sits above the panels at `lg`. */
+  desktopHeader: ReactNode;
+  preview?: PreviewHandlers;
+}
+
+export function BudgetWorkspace({
+  budget: savedBudget,
+  transactions: savedTransactions,
+  profile,
+  desktopHeader,
+  preview,
+}: BudgetWorkspaceProps) {
+  const today = useToday();
+  const [page, setPage] = useState<DashboardPage>("overview");
+  // The sheet outlives `sheetOpen` so it still has its content while it slides away.
+  const [sheet, setSheet] = useState<SheetState | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetKey, setSheetKey] = useState(0);
+  const [undoable, setUndoable] = useState<Undoable | null>(null);
   const [error, setError] = useState<string>();
-  // Below `lg`, the dashboard pages between sections via `MobileDashboardNav`
-  // instead of one long scroll; at `lg` and up everything renders together.
-  const [activePage, setActivePage] = useState<DashboardPage>("overview");
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   // Reflects the mutation immediately; if the action below fails, revalidatePath
-  // never runs, `budget` never changes, and this reverts on its own once the
-  // transition settles — no manual rollback needed.
-  const [optimisticBudget, applyOptimistic] = useOptimistic(budget, budgetReducer);
-  // Its own state because the journal is not part of the `Budget` aggregate,
-  // and only removals are optimistic here — see `transactions-reducer.ts`.
-  const [optimisticTransactions, applyOptimisticTransaction] = useOptimistic(
-    transactions,
+  // never runs, `savedBudget` never changes, and this reverts on its own once
+  // the transition settles — no manual rollback needed.
+  const [optimisticBudget, applyOptimistic] = useOptimistic(savedBudget, budgetReducer);
+  const [transactions, applyOptimisticTransaction] = useOptimistic(
+    savedTransactions,
     transactionsReducer,
   );
-  const summary = summarizeBudget(optimisticBudget);
+  const budget = undoable?.removal
+    ? budgetReducer(optimisticBudget, undoable.removal.action)
+    : optimisticBudget;
+  const summary = summarizeBudget(budget);
 
-  const close = () => {
-    setOpenDialog(null);
-    setEditingBill(null);
-    setEditingExpense(null);
-  };
-
-  const run = (optimisticAction: OptimisticBudgetAction, action: () => Promise<ActionResult>) => {
-    setError(undefined);
-    startTransition(async () => {
-      applyOptimistic(optimisticAction);
+  const save = async (action: () => Promise<ActionResult>) => {
+    try {
       const result = await action();
       if (result.error) {
         setError(result.error);
       }
-    });
+    } catch (cause) {
+      unstable_rethrow(cause);
+      setError(
+        navigator.onLine ? "That didn't save. Try again." : "You're offline, so that didn't save.",
+      );
+    }
   };
 
-  const horizonView = (
-    <HorizonView
-      bankBalance={optimisticBudget.bankBalance}
-      monthlyIncome={optimisticBudget.monthlyIncome}
-      summary={summary}
-    />
-  );
-
-  const currentStateCard = (
-    <CurrentStateCard
-      bankBalance={optimisticBudget.bankBalance}
-      creditCards={optimisticBudget.creditCards}
-      summary={summary}
-      onEditBankBalance={() => setOpenDialog("bankBalance")}
-      onAddCreditCard={() => setOpenDialog("creditCard")}
-      onEditCreditCard={setEditingCard}
-      onAddCharge={setChargingCard}
-      onRemoveCreditCard={(id) =>
-        run({ type: "removeCreditCard", id }, () => removeCreditCardAction(id))
-      }
-    />
-  );
-
-  const expensesCard = (
-    <ExpensesCard
-      monthlyIncome={optimisticBudget.monthlyIncome}
-      monthlyExpenses={optimisticBudget.monthlyExpenses}
-      summary={summary}
-      onEditIncome={() => setOpenDialog("income")}
-      onAddExpense={() => setOpenDialog("monthlyExpense")}
-      onEditExpense={setEditingExpense}
-      onAddContribution={setChargingExpense}
-      onRemoveExpense={(id) =>
-        run({ type: "removeMonthlyExpense", id }, () => removeMonthlyExpenseAction(id))
-      }
-    />
-  );
+  const run = (action: OptimisticBudgetAction, request: () => Promise<ActionResult>) => {
+    setError(undefined);
+    if (preview) {
+      preview.onBudgetAction(action);
+      return;
+    }
+    startTransition(async () => {
+      applyOptimistic(action);
+      await save(request);
+    });
+  };
 
   const runTransaction = (
-    optimisticAction: OptimisticTransactionAction,
-    action: () => Promise<ActionResult>,
+    action: OptimisticTransactionAction,
+    request: () => Promise<ActionResult>,
   ) => {
     setError(undefined);
+    if (preview) {
+      preview.onTransactionAction(action);
+      return;
+    }
     startTransition(async () => {
-      applyOptimisticTransaction(optimisticAction);
-      const result = await action();
-      if (result.error) {
-        setError(result.error);
-      }
+      applyOptimisticTransaction(action);
+      await save(request);
     });
   };
 
-  const transactionsCard = (
-    <TransactionsCard
-      transactions={optimisticTransactions}
-      onRemove={(id) =>
-        runTransaction({ type: "removeTransaction", id }, () => removeTransactionAction(id))
-      }
-      onClear={() => runTransaction({ type: "clearTransactions" }, clearTransactionsAction)}
-    />
-  );
+  /** Replaces what can be undone, which settles the deletion that was waiting, if any. */
+  const offerUndo = (next: Undoable | null) => {
+    if (undoable?.removal) {
+      run(undoable.removal.action, undoable.removal.save);
+    }
+    setUndoable(next);
+  };
 
-  const monthlyBillsCard = (
-    <MonthlyBillsCard
-      summary={summary}
-      creditCards={optimisticBudget.creditCards}
-      onAddBill={() => setOpenDialog("bill")}
-      onEditBill={setEditingBill}
-      onRemoveBill={(id) => run({ type: "removeBill", id }, () => removeBillAction(id))}
-    />
-  );
+  const settle = useEffectEvent(() => offerUndo(null));
+  useEffect(() => {
+    if (!undoable) {
+      return;
+    }
+    // Leaving the app may be the last chance to save.
+    const handleHide = () => document.visibilityState === "hidden" && settle();
+    const timer = window.setTimeout(() => settle(), UNDO_MS);
+    document.addEventListener("visibilitychange", handleHide);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleHide);
+    };
+  }, [undoable]);
+
+  const open = (next: SheetState) => {
+    setSheet(next);
+    setSheetKey((key) => key + 1);
+    setSheetOpen(true);
+  };
+  const close = () => setSheetOpen(false);
+
+  const showPage = (next: DashboardPage) => {
+    setPage(next);
+    window.scrollTo(0, 0);
+  };
+
+  const logSpending = (input: SpendingInput) => {
+    run({ type: "logSpending", input }, () => logSpendingAction(input));
+    offerUndo({
+      label: `Added ${formatCurrency(input.amount)}`,
+      undo: () => run({ type: "undoSpending", input }, () => undoSpendingAction(input)),
+    });
+  };
+
+  const removeCard = (card: CreditCard) => {
+    const bills = budget.bills.filter(
+      (bill) => bill.type === "digital" && bill.cardId === card.id,
+    ).length;
+    offerUndo({
+      label:
+        bills === 0
+          ? `Deleted ${card.name}`
+          : `Deleted ${card.name} and its ${bills === 1 ? "bill" : `${bills} bills`}`,
+      removal: {
+        action: { type: "removeCreditCard", id: card.id },
+        save: () => removeCreditCardAction(card.id),
+      },
+    });
+  };
+
+  const removeBudget = ({ id, name }: MonthlyExpense) =>
+    offerUndo({
+      label: `Deleted ${name}`,
+      removal: {
+        action: { type: "removeMonthlyExpense", id },
+        save: () => removeMonthlyExpenseAction(id),
+      },
+    });
+
+  const removeBill = ({ id, name }: Bill) =>
+    offerUndo({
+      label: `Deleted ${name}`,
+      removal: { action: { type: "removeBill", id }, save: () => removeBillAction(id) },
+    });
+
+  const togglePaid = ({ id, paid }: Bill) =>
+    run({ type: "setBillPaid", id, paid: !paid }, () => setBillPaidAction({ id, paid: !paid }));
+
+  const toggleIncome = () => {
+    const received = !budget.incomeReceived;
+    run({ type: "setIncomeReceived", received }, () => setIncomeReceivedAction({ received }));
+  };
+
+  const saveBill = (bill: Bill | null, input: BillInput) => {
+    if (bill) {
+      const update = { ...input, id: bill.id };
+      run({ type: "updateBill", input: update }, () => updateBillAction(update));
+    } else {
+      run({ type: "addBill", id: crypto.randomUUID(), input }, () => addBillAction(input));
+    }
+  };
+
+  const newMonth = today && today.month > savedBudget.month ? today.month : null;
+  const startMonth = (month: string) => {
+    run({ type: "startMonth", month }, () => startMonthAction({ month }));
+    showPage("overview");
+  };
+
+  const openBank = () => open({ name: "bank" });
+  const openIncome = () => open({ name: "income" });
+  const horizon = horizonTheme(budget, summary);
+  const pageTheme: Record<DashboardPage, SectionTheme> = {
+    overview: horizon,
+    flow: "theme-flow",
+    bills: "theme-bills",
+    activity: "theme-activity",
+  };
+  const theme = newMonth ? horizon : pageTheme[page];
+  const corner = <SettingsButton profile={profile} asAvatar />;
+
+  const renderSheet = () => {
+    const shared = { open: sheetOpen, onClose: close, theme };
+
+    switch (sheet?.name) {
+      case "bank":
+        return (
+          <AmountSheet
+            {...shared}
+            title="Bank"
+            value={budget.bankBalance}
+            onSave={(bankBalance) =>
+              run({ type: "setBankBalance", bankBalance }, () =>
+                setBankBalanceAction({ bankBalance }),
+              )
+            }
+          />
+        );
+      case "income":
+        return (
+          <AmountSheet
+            {...shared}
+            title="Paycheck"
+            value={budget.monthlyIncome}
+            onSave={(monthlyIncome) =>
+              run({ type: "setMonthlyIncome", monthlyIncome }, () =>
+                setMonthlyIncomeAction({ monthlyIncome }),
+              )
+            }
+          />
+        );
+      case "spend":
+        return (
+          <SpendSheet
+            {...shared}
+            expenses={budget.monthlyExpenses}
+            cards={budget.creditCards}
+            initial={sheet}
+            onLog={logSpending}
+          />
+        );
+      case "card": {
+        const { card } = sheet;
+        return (
+          <CardSheet
+            {...shared}
+            card={card}
+            bankBalance={budget.bankBalance}
+            onSave={(input) => {
+              if (card) {
+                const update = { ...input, id: card.id };
+                run({ type: "updateCreditCard", input: update }, () =>
+                  updateCreditCardAction(update),
+                );
+              } else {
+                run({ type: "addCreditCard", id: crypto.randomUUID(), input }, () =>
+                  addCreditCardAction(input),
+                );
+              }
+            }}
+            onPay={(input) =>
+              run({ type: "payCreditCard", input }, () => payCreditCardAction(input))
+            }
+            onRemove={removeCard}
+          />
+        );
+      }
+      case "bill":
+        return (
+          <BillSheet
+            {...shared}
+            bill={sheet.bill}
+            suggestedName={sheet.suggestedName}
+            cards={budget.creditCards}
+            onSave={(input) => saveBill(sheet.bill, input)}
+            onRemove={removeBill}
+          />
+        );
+      case "budget": {
+        const { expense } = sheet;
+        return (
+          <BudgetSheet
+            {...shared}
+            expense={expense}
+            draft={sheet.draft}
+            onSave={(input) => {
+              if (expense) {
+                const update = { ...input, id: expense.id };
+                run({ type: "updateMonthlyExpense", input: update }, () =>
+                  updateMonthlyExpenseAction(update),
+                );
+              } else {
+                run({ type: "addMonthlyExpense", id: crypto.randomUUID(), input }, () =>
+                  addMonthlyExpenseAction(input),
+                );
+              }
+            }}
+            onRemove={removeBudget}
+          />
+        );
+      }
+      case "activity":
+        return (
+          <ActivitySheet
+            {...shared}
+            transaction={sheet.transaction}
+            onRemove={(id) =>
+              runTransaction({ type: "removeTransaction", id }, () => removeTransactionAction(id))
+            }
+          />
+        );
+      case "clearActivity":
+        return (
+          <ClearActivitySheet
+            {...shared}
+            count={transactions.length}
+            onClear={() => runTransaction({ type: "clearTransactions" }, clearTransactionsAction)}
+          />
+        );
+    }
+  };
+
+  const screens: Record<DashboardPage, () => ReactNode> = {
+    overview: () => (
+      <OverviewScreen
+        budget={budget}
+        summary={summary}
+        corner={corner}
+        onEditBank={openBank}
+        onEditIncome={openIncome}
+        onOpenCard={(card) => open({ name: "card", card })}
+        onAddBill={() => open({ name: "bill", bill: null })}
+      />
+    ),
+    flow: () => (
+      <FlowScreen
+        budget={budget}
+        summary={summary}
+        corner={corner}
+        onEditIncome={openIncome}
+        onToggleIncome={toggleIncome}
+        onOpenBudget={(expense, draft) => open({ name: "budget", expense, draft })}
+        onShowBills={() => showPage("bills")}
+      />
+    ),
+    bills: () => (
+      <BillsScreen
+        budget={budget}
+        summary={summary}
+        today={today?.day ?? null}
+        corner={corner}
+        onOpenBill={(bill, suggestedName) => open({ name: "bill", bill, suggestedName })}
+        onTogglePaid={togglePaid}
+      />
+    ),
+    activity: () => (
+      <ActivityScreen
+        transactions={transactions}
+        monthlyExpenses={budget.monthlyExpenses}
+        corner={corner}
+        onOpen={(transaction) => open({ name: "activity", transaction })}
+        onClear={() => open({ name: "clearActivity" })}
+      />
+    ),
+  };
 
   return (
     <>
-      {error && (
-        <div
-          role="alert"
-          className="reveal mb-6 flex items-start gap-3 rounded-lg border border-tone-rose/30 bg-tone-rose/10 px-4 py-3 text-sm font-medium text-tone-rose"
-        >
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          {error}
-        </div>
-      )}
+      <ThemeColor theme={theme} />
 
-      {/* `lg` and up: everything on one continuous page, unchanged. */}
-      <div className="hidden space-y-6 lg:block">
-        <Reveal delay={80}>{horizonView}</Reveal>
-
-        <div className="grid items-stretch gap-6 lg:grid-cols-2">
-          <Reveal delay={180} className="h-full">
-            {currentStateCard}
-          </Reveal>
-          <Reveal delay={260} className="h-full">
-            {expensesCard}
-          </Reveal>
-        </div>
-
-        <Reveal delay={340}>{monthlyBillsCard}</Reveal>
-        <Reveal delay={420}>{transactionsCard}</Reveal>
-      </div>
-
-      {/* Below `lg`: one section at a time, paged by `MobileDashboardNav`. */}
-      <div className="space-y-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:hidden">
-        {activePage === "overview" && (
+      {/* Below `lg`: one screen at a time. */}
+      <div className="lg:hidden">
+        {newMonth ? (
+          <NewMonthScreen
+            budget={budget}
+            month={newMonth}
+            onEditBank={openBank}
+            onEditIncome={openIncome}
+            onStart={() => startMonth(newMonth)}
+          />
+        ) : (
           <>
-            <Reveal>{horizonView}</Reveal>
-            <Reveal delay={80}>{currentStateCard}</Reveal>
+            <div key={page}>{screens[page]()}</div>
+            <MobileDashboardNav
+              active={page}
+              onChange={showPage}
+              onSpend={() => open({ name: "spend" })}
+            />
           </>
         )}
-        {activePage === "flow" && <Reveal>{expensesCard}</Reveal>}
-        {activePage === "bills" && <Reveal>{monthlyBillsCard}</Reveal>}
-        {activePage === "transactions" && <Reveal>{transactionsCard}</Reveal>}
       </div>
 
-      <MobileDashboardNav active={activePage} onChange={setActivePage} />
+      {/* `lg` and up: everything on one page. */}
+      <div className="hidden lg:block">
+        {desktopHeader}
+        <div className="mx-auto max-w-7xl space-y-6 px-8 pb-16">
+          {newMonth && (
+            <div className="surface flex items-center justify-between gap-6 px-8 py-5">
+              <p className="font-display text-3xl">{monthName(newMonth)}</p>
+              <PrimaryButton
+                type="button"
+                onClick={() => startMonth(newMonth)}
+                className="h-11 w-auto px-6 text-[15px]"
+              >
+                Start {monthName(newMonth)}
+              </PrimaryButton>
+            </div>
+          )}
+          <Reveal delay={80}>
+            <HorizonView summary={summary} />
+          </Reveal>
 
-      <div
-        aria-live="polite"
-        className={`pointer-events-none fixed inset-x-0 bottom-32 z-50 flex justify-center transition-all duration-300 lg:bottom-6 ${
-          isPending ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-        }`}
-      >
-        <span className="flex items-center gap-2 rounded-md border border-hairline bg-panel px-3 py-2 text-xs font-medium text-ink-muted shadow-[var(--modal-shadow)]">
-          <Loader2 className={`size-3.5 text-brand ${isPending ? "animate-spin" : ""}`} />
-          {isPending ? "Saving changes" : ""}
-        </span>
+          <div className="grid grid-cols-2 items-stretch gap-6">
+            <Reveal delay={180} className="h-full">
+              <CurrentStateCard
+                bankBalance={budget.bankBalance}
+                creditCards={budget.creditCards}
+                summary={summary}
+                onEditBankBalance={openBank}
+                onAddCreditCard={() => open({ name: "card", card: null })}
+                onEditCreditCard={(card) => open({ name: "card", card })}
+                onAddCharge={(card) => open({ name: "spend", cardId: card.id })}
+                onRemoveCreditCard={removeCard}
+              />
+            </Reveal>
+            <Reveal delay={260} className="h-full">
+              <ExpensesCard
+                monthlyIncome={budget.monthlyIncome}
+                incomeReceived={budget.incomeReceived}
+                monthlyExpenses={budget.monthlyExpenses}
+                summary={summary}
+                onEditIncome={openIncome}
+                onToggleIncome={toggleIncome}
+                onAddExpense={() => open({ name: "budget", expense: null })}
+                onEditExpense={(expense) => open({ name: "budget", expense })}
+                onAddContribution={(expense) => open({ name: "spend", expenseId: expense.id })}
+                onRemoveExpense={removeBudget}
+              />
+            </Reveal>
+          </div>
+
+          <Reveal delay={340}>
+            <MonthlyBillsCard
+              summary={summary}
+              creditCards={budget.creditCards}
+              onAddBill={() => open({ name: "bill", bill: null })}
+              onEditBill={(bill) => open({ name: "bill", bill })}
+              onRemoveBill={removeBill}
+              onTogglePaid={togglePaid}
+            />
+          </Reveal>
+          <Reveal delay={420}>
+            <TransactionsCard
+              transactions={transactions}
+              onRemove={(id) =>
+                runTransaction({ type: "removeTransaction", id }, () => removeTransactionAction(id))
+              }
+              onClear={() => runTransaction({ type: "clearTransactions" }, clearTransactionsAction)}
+            />
+          </Reveal>
+        </div>
       </div>
 
-      <MonthlyExpenseDialog
-        key={editingExpense?.id ?? "new-expense"}
-        open={openDialog === "monthlyExpense" || editingExpense !== null}
-        expense={editingExpense}
-        onOpenChange={close}
-        onAdd={(expense) =>
-          run({ type: "addMonthlyExpense", id: crypto.randomUUID(), input: expense }, () =>
-            addMonthlyExpenseAction(expense),
-          )
-        }
-        onSave={(expense) =>
-          run({ type: "updateMonthlyExpense", input: expense }, () =>
-            updateMonthlyExpenseAction(expense),
-          )
-        }
-      />
-      <BillDialog
-        key={editingBill?.id ?? "new-bill"}
-        open={openDialog === "bill" || editingBill !== null}
-        bill={editingBill}
-        onOpenChange={close}
-        onAdd={(bill) =>
-          run({ type: "addBill", id: crypto.randomUUID(), input: bill }, () => addBillAction(bill))
-        }
-        onSave={(bill) => run({ type: "updateBill", input: bill }, () => updateBillAction(bill))}
-        creditCards={optimisticBudget.creditCards}
-      />
-      <AddCreditCardDialog
-        open={openDialog === "creditCard"}
-        onOpenChange={close}
-        onAdd={(card) =>
-          run({ type: "addCreditCard", id: crypto.randomUUID(), input: card }, () =>
-            addCreditCardAction(card),
-          )
-        }
-      />
-      <EditIncomeDialog
-        open={openDialog === "income"}
-        onOpenChange={close}
-        currentIncome={optimisticBudget.monthlyIncome}
-        onSave={(monthlyIncome) =>
-          run({ type: "setMonthlyIncome", monthlyIncome }, () =>
-            setMonthlyIncomeAction({ monthlyIncome }),
-          )
-        }
-      />
-      <EditCreditCardDialog
-        card={editingCard}
-        onOpenChange={() => setEditingCard(null)}
-        onSave={(input) =>
-          run({ type: "updateCreditCard", input }, () => updateCreditCardAction(input))
-        }
-      />
-      <AddChargeDialog
-        card={chargingCard}
-        onOpenChange={() => setChargingCard(null)}
-        onSave={(input) =>
-          run({ type: "addCreditCardCharge", id: input.id, amount: input.amount }, () =>
-            addCreditCardChargeAction(input),
-          )
-        }
-      />
-      <AddExpenseContributionDialog
-        expense={chargingExpense}
-        onOpenChange={() => setChargingExpense(null)}
-        onSave={(input) =>
-          run({ type: "addMonthlyExpenseContribution", id: input.id, amount: input.amount }, () =>
-            addMonthlyExpenseContributionAction(input),
-          )
-        }
-      />
-      <EditBankBalanceDialog
-        open={openDialog === "bankBalance"}
-        onOpenChange={close}
-        currentBalance={optimisticBudget.bankBalance}
-        onSave={(bankBalance) =>
-          run({ type: "setBankBalance", bankBalance }, () => setBankBalanceAction({ bankBalance }))
-        }
-      />
+      {error ? (
+        <Toast label={error} tone="alert" action="OK" onAction={() => setError(undefined)} />
+      ) : (
+        undoable && (
+          <Toast
+            label={undoable.label}
+            action="Undo"
+            onAction={() => {
+              undoable.undo?.();
+              setUndoable(null);
+            }}
+          />
+        )
+      )}
+
+      {sheet && <div key={sheetKey}>{renderSheet()}</div>}
     </>
   );
 }

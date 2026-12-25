@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { OnboardingForm, type OnboardingSubmitResult } from "./onboarding-form";
 import { OnboardingTour } from "./onboarding-tour";
@@ -20,7 +20,10 @@ interface OnboardingFlowProps {
   finishHref: string;
 }
 
-/** Setup (name + photo) first, then the walkthrough. */
+/**
+ * Setup (name + photo), then straight to the dashboard, whose empty rows are the
+ * rest of it. The walkthrough is there to replay from the account sheet.
+ */
 export function OnboardingFlow({
   email,
   defaultFirstName,
@@ -31,7 +34,6 @@ export function OnboardingFlow({
   finishHref,
 }: OnboardingFlowProps) {
   const router = useRouter();
-  const [step, setStep] = useState<OnboardingStep>(initialStep);
   const [isFinishing, startFinish] = useTransition();
 
   const finish = () => {
@@ -41,14 +43,14 @@ export function OnboardingFlow({
     });
   };
 
-  if (step === "setup") {
+  if (initialStep === "setup") {
     return (
       <OnboardingForm
         email={email}
         defaultFirstName={defaultFirstName}
         existingAvatarUrl={existingAvatarUrl}
         onSubmit={onSubmit}
-        onComplete={() => setStep("tour")}
+        onComplete={finish}
       />
     );
   }

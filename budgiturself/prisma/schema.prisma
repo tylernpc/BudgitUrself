@@ -12,18 +12,22 @@ datasource db {
 }
 
 model User {
-  id            String   @id @default(uuid())
-  auth0Sub      String   @unique
-  email         String   @unique
-  firstName     String?
-  lastName      String?
-  avatar        Bytes?
-  avatarType    String?
-  onboardedAt   DateTime?
-  bankBalance   Decimal  @default(0) @db.Decimal(12, 2)
-  monthlyIncome Decimal  @default(0) @db.Decimal(12, 2)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String    @id @default(uuid())
+  auth0Sub       String    @unique
+  email          String    @unique
+  firstName      String?
+  lastName       String?
+  avatar         Bytes?
+  avatarType     String?
+  onboardedAt    DateTime?
+  bankBalance    Decimal   @default(0) @db.Decimal(12, 2)
+  monthlyIncome  Decimal   @default(0) @db.Decimal(12, 2)
+  /// This month's income is already in `bankBalance`.
+  incomeReceived Boolean   @default(false)
+  /// The month `spent`, `paid` and `incomeReceived` describe, as `YYYY-MM`.
+  budgetMonth    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   creditCards     CreditCard[]
   monthlyExpenses MonthlyExpense[]
@@ -84,6 +88,8 @@ model Bill {
   cardId     String?
   category   String?
   owedTo     String?
+  /// Settled this month; reset when a new month starts.
+  paid       Boolean  @default(false)
   createdAt  DateTime @default(now())
 
   user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -100,6 +106,10 @@ enum TransactionKind {
   INCOME_ADJUST
   BILL_ADDED
   BILL_REMOVED
+  BANK_SPEND
+  BILL_PAID
+  CARD_PAYMENT
+  INCOME_RECEIVED
 }
 
 /// An append-only journal of the money movements the user recorded, written in
@@ -114,6 +124,7 @@ model Transaction {
   userId     String
   kind       TransactionKind
   label      String
+  detail     String?
   amount     Decimal         @db.Decimal(12, 2)
   occurredAt DateTime        @default(now())
 

@@ -33,7 +33,7 @@ export function Features() {
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="reveal mx-auto max-w-2xl text-center">
         <span className="text-sm font-semibold text-brand">How it works</span>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+        <h2 className="mt-2 font-display text-4xl text-ink sm:text-5xl">
           Four numbers, honestly counted
         </h2>
         <p className="mt-3 text-base leading-relaxed text-ink-faint">
@@ -53,7 +53,7 @@ export function Features() {
             >
               <Icon className="size-4" />
             </span>
-            <h3 className="mt-4 text-[15px] font-semibold tracking-tight text-ink">{title}</h3>
+            <h3 className="mt-4 font-display text-xl text-ink">{title}</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-faint">{description}</p>
           </article>
         ))}

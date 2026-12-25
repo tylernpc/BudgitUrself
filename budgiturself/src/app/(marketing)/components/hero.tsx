@@ -10,10 +10,10 @@ export function Hero() {
         <div className="reveal">
           <div className="flex items-center gap-2.5">
             <Image src="/logo.png" alt="" width={28} height={28} className="size-7" />
-            <span className="text-sm font-semibold tracking-tight text-ink">BudgitUrself</span>
+            <span className="font-display text-lg text-ink">BudgitUrself</span>
           </div>
 
-          <h1 className="mt-8 text-[2.5rem] leading-[1.05] font-semibold tracking-tight text-balance text-ink sm:text-[3.25rem] lg:text-[3.5rem]">
+          <h1 className="mt-8 font-display text-[3.5rem] leading-[1.05] text-balance text-ink sm:text-[4.5rem] lg:text-[5.25rem]">
             Know exactly what you can spend.
           </h1>
 

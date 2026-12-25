@@ -3,9 +3,11 @@ import type {
   BillInput,
   BillUpdateInput,
   CreditCardInput,
+  CreditCardPaymentInput,
   CreditCardUpdateInput,
   MonthlyExpenseInput,
   MonthlyExpenseUpdateInput,
+  SpendingInput,
 } from "@/lib/budget/schemas";
 
 /**
@@ -20,15 +22,43 @@ export type OptimisticBudgetAction =
   | { type: "setMonthlyIncome"; monthlyIncome: number }
   | { type: "addCreditCard"; id: string; input: CreditCardInput }
   | { type: "updateCreditCard"; input: CreditCardUpdateInput }
-  | { type: "addCreditCardCharge"; id: string; amount: number }
+  | { type: "payCreditCard"; input: CreditCardPaymentInput }
   | { type: "removeCreditCard"; id: string }
   | { type: "addMonthlyExpense"; id: string; input: MonthlyExpenseInput }
   | { type: "updateMonthlyExpense"; input: MonthlyExpenseUpdateInput }
-  | { type: "addMonthlyExpenseContribution"; id: string; amount: number }
   | { type: "removeMonthlyExpense"; id: string }
   | { type: "addBill"; id: string; input: BillInput }
   | { type: "updateBill"; input: BillUpdateInput }
-  | { type: "removeBill"; id: string };
+  | { type: "removeBill"; id: string }
+  | { type: "setBillPaid"; id: string; paid: boolean }
+  | { type: "setIncomeReceived"; received: boolean }
+  | { type: "logSpending"; input: SpendingInput }
+  | { type: "undoSpending"; input: SpendingInput }
+  | { type: "startMonth"; month: string };
+
+/** Takes `amount` out of the bank, or puts it on a card. Negative puts it back. */
+function moveMoney(budget: Budget, cardId: string | null, amount: number): Budget {
+  if (!cardId) {
+    return { ...budget, bankBalance: budget.bankBalance - amount };
+  }
+  return {
+    ...budget,
+    creditCards: budget.creditCards.map((card) =>
+      card.id === cardId ? { ...card, balance: card.balance + amount } : card,
+    ),
+  };
+}
+
+const billCard = (bill: BillInput) => (bill.type === "digital" ? bill.cardId : null);
+
+function spend(budget: Budget, { expenseId, cardId }: SpendingInput, amount: number): Budget {
+  return {
+    ...moveMoney(budget, cardId, amount),
+    monthlyExpenses: budget.monthlyExpenses.map((expense) =>
+      expense.id === expenseId ? { ...expense, spent: expense.spent + amount } : expense,
+    ),
+  };
+}
 
 export function budgetReducer(budget: Budget, action: OptimisticBudgetAction): Budget {
   switch (action.type) {
@@ -36,7 +66,13 @@ export function budgetReducer(budget: Budget, action: OptimisticBudgetAction): B
       return { ...budget, bankBalance: action.bankBalance };
 
     case "setMonthlyIncome":
-      return { ...budget, monthlyIncome: action.monthlyIncome };
+      return {
+        ...budget,
+        monthlyIncome: action.monthlyIncome,
+        bankBalance: budget.incomeReceived
+          ? budget.bankBalance + action.monthlyIncome - budget.monthlyIncome
+          : budget.bankBalance,
+      };
 
     case "addCreditCard":
       return {
@@ -52,18 +88,19 @@ export function budgetReducer(budget: Budget, action: OptimisticBudgetAction): B
         ),
       };
 
-    case "addCreditCardCharge":
-      return {
-        ...budget,
-        creditCards: budget.creditCards.map((card) =>
-          card.id === action.id ? { ...card, balance: card.balance + action.amount } : card,
-        ),
-      };
+    case "payCreditCard":
+      return moveMoney(
+        moveMoney(budget, action.input.id, -action.input.amount),
+        null,
+        action.input.amount,
+      );
 
     case "removeCreditCard":
       return {
         ...budget,
         creditCards: budget.creditCards.filter((card) => card.id !== action.id),
+        // The database cascades the same way.
+        bills: budget.bills.filter((bill) => billCard(bill) !== action.id),
       };
 
     case "addMonthlyExpense":
@@ -80,14 +117,6 @@ export function budgetReducer(budget: Budget, action: OptimisticBudgetAction): B
         ),
       };
 
-    case "addMonthlyExpenseContribution":
-      return {
-        ...budget,
-        monthlyExpenses: budget.monthlyExpenses.map((expense) =>
-          expense.id === action.id ? { ...expense, spent: expense.spent + action.amount } : expense,
-        ),
-      };
-
     case "removeMonthlyExpense":
       return {
         ...budget,
@@ -97,19 +126,73 @@ export function budgetReducer(budget: Budget, action: OptimisticBudgetAction): B
     case "addBill":
       return {
         ...budget,
-        bills: [...budget.bills, { ...action.input, id: action.id } as Bill],
+        bills: [...budget.bills, { ...action.input, id: action.id, paid: false } as Bill],
       };
 
-    case "updateBill":
+    case "updateBill": {
+      const { input } = action;
+      const before = budget.bills.find((bill) => bill.id === input.id);
+      if (!before) {
+        return budget;
+      }
+
+      const moved = before.paid
+        ? moveMoney(
+            moveMoney(budget, billCard(before), -before.amount),
+            billCard(input),
+            input.amount,
+          )
+        : budget;
       return {
-        ...budget,
-        bills: budget.bills.map((bill) => (bill.id === action.input.id ? action.input : bill)),
+        ...moved,
+        bills: budget.bills.map((bill) =>
+          bill.id === input.id ? { ...input, paid: before.paid } : bill,
+        ),
       };
+    }
 
     case "removeBill":
       return {
         ...budget,
         bills: budget.bills.filter((bill) => bill.id !== action.id),
+      };
+
+    case "setBillPaid": {
+      const bill = budget.bills.find(({ id }) => id === action.id);
+      if (!bill || bill.paid === action.paid) {
+        return budget;
+      }
+
+      return {
+        ...moveMoney(budget, billCard(bill), action.paid ? bill.amount : -bill.amount),
+        bills: budget.bills.map((other) =>
+          other.id === action.id ? { ...other, paid: action.paid } : other,
+        ),
+      };
+    }
+
+    case "setIncomeReceived": {
+      if (budget.incomeReceived === action.received) {
+        return budget;
+      }
+
+      const amount = action.received ? -budget.monthlyIncome : budget.monthlyIncome;
+      return { ...moveMoney(budget, null, amount), incomeReceived: action.received };
+    }
+
+    case "logSpending":
+      return spend(budget, action.input, action.input.amount);
+
+    case "undoSpending":
+      return spend(budget, action.input, -action.input.amount);
+
+    case "startMonth":
+      return {
+        ...budget,
+        month: action.month,
+        incomeReceived: false,
+        bills: budget.bills.map((bill) => ({ ...bill, paid: false })),
+        monthlyExpenses: budget.monthlyExpenses.map((expense) => ({ ...expense, spent: 0 })),
       };
   }
 }

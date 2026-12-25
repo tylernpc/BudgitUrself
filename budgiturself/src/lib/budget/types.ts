@@ -76,6 +76,8 @@ interface BillBase {
   name: string;
   amount: number;
   chargeDate: number;
+  /** Settled this month: the money has already moved, so it no longer counts against Horizon. */
+  paid: boolean;
 }
 
 export interface DigitalBill extends BillBase {
@@ -102,6 +104,10 @@ export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omi
 export interface Budget {
   bankBalance: number;
   monthlyIncome: number;
+  /** This month's income is already in `bankBalance`. */
+  incomeReceived: boolean;
+  /** The month `spent`, `paid` and `incomeReceived` describe, as `YYYY-MM`. */
+  month: string;
   creditCards: CreditCard[];
   monthlyExpenses: MonthlyExpense[];
   bills: Bill[];
@@ -119,6 +125,10 @@ export const TRANSACTION_KINDS = [
   "incomeAdjust",
   "billAdded",
   "billRemoved",
+  "bankSpend",
+  "billPaid",
+  "cardPayment",
+  "incomeReceived",
 ] as const;
 
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
@@ -133,6 +143,8 @@ export interface Transaction {
   kind: TransactionKind;
   /** The name of whatever this entry hit, captured at write time so it survives that row's deletion. */
   label: string;
+  /** Where the money came from, when that is not already the label. */
+  detail: string | null;
   amount: number;
   occurredAt: Date;
 }

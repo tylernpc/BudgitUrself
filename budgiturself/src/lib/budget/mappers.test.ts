@@ -119,6 +119,7 @@ describe("transaction mapping", () => {
       userId: "user-1",
       kind: "CARD_CHARGE",
       label: "Amex",
+      detail: null,
       amount: 42.18,
     });
   });
@@ -136,6 +137,7 @@ describe("transaction mapping", () => {
         userId: "user-1",
         kind: rowKind,
         label: "x",
+        detail: null,
         amount: new Prisma.Decimal(1),
         occurredAt: new Date("2026-11-02T15:00:00Z"),
       };
