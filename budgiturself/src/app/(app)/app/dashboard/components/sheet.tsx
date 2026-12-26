@@ -14,7 +14,13 @@ import { cn } from "@/lib/utils";
 import { cleanAmount, showAmount } from "../lib/money-input";
 
 export type SectionTheme =
-  "theme-horizon" | "theme-short" | "theme-empty" | "theme-flow" | "theme-bills" | "theme-activity";
+  | "theme-horizon"
+  | "theme-short"
+  | "theme-empty"
+  | "theme-flow"
+  | "theme-bills"
+  | "theme-activity"
+  | "theme-math";
 
 const DISMISS_DISTANCE = 90;
 

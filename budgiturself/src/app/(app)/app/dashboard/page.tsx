@@ -17,6 +17,7 @@ export default async function DashboardPage() {
 
   return (
     <BudgetWorkspace
+      userId={user.id}
       budget={budget}
       transactions={transactions}
       profile={profile}

@@ -7,6 +7,7 @@ import { TRANSACTION_KIND_LABELS, transactionAmount } from "@/lib/budget/transac
 import type { Transaction } from "@/lib/budget/types";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useToday } from "../lib/use-today";
 import { EmptyState } from "./empty-state";
 import { Panel, PanelBody, PanelHeader } from "./panel";
 
@@ -23,6 +24,8 @@ interface TransactionsCardProps {
 }
 
 export function TransactionsCard({ transactions, onRemove, onClear }: TransactionsCardProps) {
+  // Null until it runs on the device, so times are only ever written in its own zone.
+  const today = useToday();
   // Clearing the whole log is one click away and irreversible, so the button
   // arms itself first. Resets whenever the list changes out from under it.
   const [armed, setArmed] = useState(false);
@@ -78,7 +81,7 @@ export function TransactionsCard({ transactions, onRemove, onClear }: Transactio
                       <span>{TRANSACTION_KIND_LABELS[transaction.kind]}</span>
                       <span aria-hidden>·</span>
                       <time dateTime={transaction.occurredAt.toISOString()}>
-                        {formatDateTime(transaction.occurredAt)}
+                        {today && formatDateTime(transaction.occurredAt)}
                       </time>
                     </p>
                   </div>

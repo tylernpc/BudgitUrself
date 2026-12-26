@@ -37,7 +37,9 @@ import {
   type ActionResult,
 } from "../lib/actions";
 import { budgetReducer, type OptimisticBudgetAction } from "../lib/budget-reducer";
+import { dropLine, putLine, type ScratchLine, type ScratchStart } from "../lib/scratch-math";
 import { transactionsReducer, type OptimisticTransactionAction } from "../lib/transactions-reducer";
+import { useScratchMath } from "../lib/use-scratch-math";
 import { useToday } from "../lib/use-today";
 import { ActivityScreen } from "./activity-screen";
 import { ActivitySheet, ClearActivitySheet } from "./activity-sheet";
@@ -55,6 +57,8 @@ import { MonthlyBillsCard } from "./monthly-bills-card";
 import { NewMonthScreen } from "./new-month-screen";
 import { horizonTheme, OverviewScreen } from "./overview-screen";
 import { Reveal } from "./reveal";
+import { ScratchDock } from "./scratch-dock";
+import { ScratchNumberSheet, ScratchStartSheet } from "./scratch-sheets";
 import { SettingsButton, type Profile } from "./settings-button";
 import { PrimaryButton, type SectionTheme } from "./sheet";
 import { SpendSheet } from "./spend-sheet";
@@ -71,7 +75,9 @@ type SheetState =
   | { name: "bill"; bill: Bill | null; suggestedName?: string }
   | { name: "budget"; expense: MonthlyExpense | null; draft?: BudgetDraft }
   | { name: "activity"; transaction: Transaction }
-  | { name: "clearActivity" };
+  | { name: "clearActivity" }
+  | { name: "mathStart" }
+  | { name: "mathNumber"; line: ScratchLine | null };
 
 interface Undoable {
   label: string;
@@ -93,6 +99,7 @@ export interface PreviewHandlers {
 }
 
 interface BudgetWorkspaceProps {
+  userId: string;
   budget: Budget;
   transactions: Transaction[];
   profile: Profile;
@@ -102,6 +109,7 @@ interface BudgetWorkspaceProps {
 }
 
 export function BudgetWorkspace({
+  userId,
   budget: savedBudget,
   transactions: savedTransactions,
   profile,
@@ -110,6 +118,8 @@ export function BudgetWorkspace({
 }: BudgetWorkspaceProps) {
   const today = useToday();
   const [page, setPage] = useState<DashboardPage>("overview");
+  const [calculating, setCalculating] = useState(false);
+  const [math, setMath] = useScratchMath(userId);
   // The sheet outlives `sheetOpen` so it still has its content while it slides away.
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -129,6 +139,13 @@ export function BudgetWorkspace({
     ? budgetReducer(optimisticBudget, undoable.removal.action)
     : optimisticBudget;
   const summary = summarizeBudget(budget);
+  const mathStarts = {
+    paycheck: budget.monthlyIncome,
+    bank: budget.bankBalance,
+    horizon: summary.horizonView,
+  };
+  const startAmount = (start: ScratchStart) =>
+    start.from === "other" ? start.amount : mathStarts[start.from];
 
   const save = async (action: () => Promise<ActionResult>) => {
     try {
@@ -390,6 +407,24 @@ export function BudgetWorkspace({
             }
           />
         );
+      case "mathStart":
+        return (
+          <ScratchStartSheet
+            {...shared}
+            start={math.start}
+            amounts={mathStarts}
+            onPick={(start) => setMath({ ...math, start })}
+          />
+        );
+      case "mathNumber":
+        return (
+          <ScratchNumberSheet
+            {...shared}
+            line={sheet.line}
+            onSave={(line) => setMath(putLine(math, line))}
+            onRemove={(id) => setMath(dropLine(math, id))}
+          />
+        );
       case "clearActivity":
         return (
           <ClearActivitySheet
@@ -441,6 +476,11 @@ export function BudgetWorkspace({
         corner={corner}
         onOpen={(transaction) => open({ name: "activity", transaction })}
         onClear={() => open({ name: "clearActivity" })}
+        calculating={calculating}
+        onCalculate={setCalculating}
+        math={math}
+        onChangeMath={setMath}
+        onOpenLine={(line) => open({ name: "mathNumber", line })}
       />
     ),
   };
@@ -462,11 +502,21 @@ export function BudgetWorkspace({
         ) : (
           <>
             <div key={page}>{screens[page]()}</div>
-            <MobileDashboardNav
-              active={page}
-              onChange={showPage}
-              onSpend={() => open({ name: "spend" })}
-            />
+            {page === "activity" && calculating ? (
+              <ScratchDock
+                math={math}
+                start={startAmount(math.start)}
+                onChange={setMath}
+                onEditStart={() => open({ name: "mathStart" })}
+                onAddNumber={() => open({ name: "mathNumber", line: null })}
+              />
+            ) : (
+              <MobileDashboardNav
+                active={page}
+                onChange={showPage}
+                onSpend={() => open({ name: "spend" })}
+              />
+            )}
           </>
         )}
       </div>

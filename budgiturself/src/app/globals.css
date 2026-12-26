@@ -214,6 +214,11 @@
   --fill: #075985;
   --on-fill: #ffffff;
 }
+.theme-math {
+  --hero: #9a3412;
+  --fill: #9a3412;
+  --on-fill: #ffffff;
+}
 .theme-activity {
   --hero: #0f0f0f;
   --fill: #0f0f0f;
@@ -246,6 +251,11 @@
     --hero: #0c4a6e;
     --fill: #38bdf8;
     --on-fill: #06202e;
+  }
+  .theme-math {
+    --hero: #7c2d12;
+    --fill: #fb923c;
+    --on-fill: #2a1003;
   }
   .theme-activity {
     --hero: #272727;

@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { CreditCard as CreditCardIcon, Delete, Landmark, Shapes } from "lucide-react";
+import { CreditCard as CreditCardIcon, Landmark, Shapes } from "lucide-react";
 import { spendingSchema, type SpendingInput } from "@/lib/budget/schemas";
 import type { CreditCard, MonthlyExpense } from "@/lib/budget/types";
-import { cleanAmount, showAmount } from "../lib/money-input";
+import { showAmount } from "../lib/money-input";
 import { EXPENSE_ICON_MAP } from "./expense-icon";
+import { Keypad, typeAmount } from "./keypad";
 import { CircleOption, PrimaryButton, Sheet, SheetError, type SectionTheme } from "./sheet";
-
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0"];
 
 interface SpendSheetProps {
   open: boolean;
@@ -40,9 +39,6 @@ export function SpendSheet({
   const [cardId, setCardId] = useState<string | null>(initial?.cardId ?? null);
   const [error, setError] = useState<string>();
 
-  const press = (key: string) => setAmount((current) => cleanAmount(current + key));
-  const erase = () => setAmount((current) => current.slice(0, -1));
-
   const submit = () => {
     const parsed = spendingSchema.safeParse({ amount, expenseId, cardId });
     if (!parsed.success) {
@@ -51,18 +47,6 @@ export function SpendSheet({
     }
     onLog(parsed.data);
     onClose();
-  };
-
-  // The keypad is for thumbs; a real keyboard types straight into it.
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) {
-      return;
-    }
-    if (KEYS.includes(event.key)) {
-      press(event.key);
-    } else if (event.key === "Backspace") {
-      erase();
-    }
   };
 
   const ready = Number(amount) > 0 && expenseId !== undefined;
@@ -74,7 +58,7 @@ export function SpendSheet({
       title="Log spending"
       hideTitle
       theme={theme}
-      onKeyDown={handleKeyDown}
+      onKeyDown={(event) => typeAmount(event, setAmount)}
     >
       <p
         aria-live="polite"
@@ -134,42 +118,12 @@ export function SpendSheet({
         </div>
       )}
 
-      <div className="my-3 grid grid-cols-3 font-display text-[32px]">
-        {KEYS.map((key) => (
-          <PadKey key={key} label={key === "." ? "Point" : key} onClick={() => press(key)}>
-            {key}
-          </PadKey>
-        ))}
-        <PadKey label="Erase" onClick={erase}>
-          <Delete className="size-7" />
-        </PadKey>
-      </div>
+      <Keypad setAmount={setAmount} />
 
       <SheetError message={error} />
       <PrimaryButton type="button" disabled={!ready} onClick={submit}>
         Add
       </PrimaryButton>
     </Sheet>
-  );
-}
-
-function PadKey({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      className="grid h-[54px] touch-manipulation place-items-center rounded-2xl transition-colors select-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none active:bg-chip [@media(max-height:700px)]:h-11"
-    >
-      {children}
-    </button>
   );
 }

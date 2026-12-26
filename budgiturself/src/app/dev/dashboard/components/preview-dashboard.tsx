@@ -93,6 +93,7 @@ export function PreviewDashboard({
 
   return (
     <BudgetWorkspace
+      userId="preview"
       budget={budget}
       transactions={transactions}
       profile={profile}
