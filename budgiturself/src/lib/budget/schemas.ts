@@ -30,6 +30,7 @@ export const monthlyExpenseSchema = z.object({
   name,
   amount,
   spent,
+  trackSpending: z.boolean(),
   icon: z.enum(EXPENSE_ICON_KEYS),
   color: z.enum(EXPENSE_COLOR_KEYS),
 });

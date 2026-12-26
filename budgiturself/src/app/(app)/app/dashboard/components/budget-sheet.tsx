@@ -14,6 +14,7 @@ import {
   PrimaryButton,
   Sheet,
   SheetError,
+  SwitchField,
   TextField,
 } from "./sheet";
 
@@ -31,6 +32,7 @@ export function BudgetSheet({ open, onClose, expense, draft, onSave, onRemove }:
   const [name, setName] = useState(expense?.name ?? draft?.name ?? "");
   const [amount, setAmount] = useState(expense ? amountText(expense.amount) : "");
   const [spent, setSpent] = useState(expense ? amountText(expense.spent) : "");
+  const [trackSpending, setTrackSpending] = useState(expense?.trackSpending ?? true);
   const [icon, setIcon] = useState<ExpenseIconKey>(expense?.icon ?? draft?.icon ?? "home");
   const [error, setError] = useState<string>();
 
@@ -40,6 +42,7 @@ export function BudgetSheet({ open, onClose, expense, draft, onSave, onRemove }:
       name,
       amount,
       spent: spent || 0,
+      trackSpending,
       icon,
       color: expense?.color ?? draft?.color ?? "violet",
     });
@@ -79,7 +82,8 @@ export function BudgetSheet({ open, onClose, expense, draft, onSave, onRemove }:
             onChange={(event) => setName(event.target.value)}
           />
           <MoneyField label="Each month" value={amount} onChange={setAmount} />
-          <MoneyField label="Spent" value={spent} onChange={setSpent} />
+          <SwitchField label="Track spending" checked={trackSpending} onChange={setTrackSpending} />
+          {trackSpending && <MoneyField label="Spent" value={spent} onChange={setSpent} />}
         </Fields>
         <div
           role="radiogroup"

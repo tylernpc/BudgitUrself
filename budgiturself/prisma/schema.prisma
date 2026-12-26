@@ -50,14 +50,15 @@ model CreditCard {
 }
 
 model MonthlyExpense {
-  id        String   @id @default(uuid())
-  userId    String
-  name      String
-  amount    Decimal  @db.Decimal(12, 2)
-  spent     Decimal  @default(0) @db.Decimal(12, 2)
-  icon      String   @default("home")
-  color     String   @default("violet")
-  createdAt DateTime @default(now())
+  id            String   @id @default(uuid())
+  userId        String
+  name          String
+  amount        Decimal  @db.Decimal(12, 2)
+  spent         Decimal  @default(0) @db.Decimal(12, 2)
+  trackSpending Boolean  @default(true)
+  icon          String   @default("home")
+  color         String   @default("violet")
+  createdAt     DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

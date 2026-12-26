@@ -80,25 +80,42 @@ export function FlowScreen({
             }}
           />
         )}
+        {budget.bills.length > 0 && (
+          <Row
+            icon={<CalendarDays className={SCREEN_ICON} />}
+            title="Bills"
+            value={
+              <span className="flex items-center gap-1.5">
+                {formatCurrency(summary.monthlyBillsTotal)}
+                <ChevronRight className="-mr-1.5 size-5 text-ink-faint" />
+              </span>
+            }
+            onClick={onShowBills}
+          />
+        )}
         {monthlyExpenses.map((expense) => {
           const Icon = EXPENSE_ICON_MAP[expense.icon];
           const used = utilization(expense.spent, expense.amount);
-          const hot = used > NEARLY_SPENT;
+          const hot = expense.trackSpending && used > NEARLY_SPENT;
           return (
             <Row
               key={expense.id}
               icon={<Icon className={SCREEN_ICON} />}
               tone={hot ? "alert" : "plain"}
               title={expense.name}
-              sub={<Meter used={used} hot={hot} />}
+              sub={expense.trackSpending && <Meter used={used} hot={hot} />}
               value={
-                <>
-                  {formatWholeCurrency(expense.spent)}
-                  <span className="text-lg text-ink-faint">
-                    {" "}
-                    / {formatWholeCurrency(expense.amount).slice(1)}
-                  </span>
-                </>
+                expense.trackSpending ? (
+                  <>
+                    {formatWholeCurrency(expense.spent)}
+                    <span className="text-lg text-ink-faint">
+                      {" "}
+                      / {formatWholeCurrency(expense.amount).slice(1)}
+                    </span>
+                  </>
+                ) : (
+                  formatCurrency(expense.amount)
+                )
               }
               onClick={() => onOpenBudget(expense)}
             />
@@ -117,19 +134,6 @@ export function FlowScreen({
             );
           })}
         <NewRow title="New budget" onClick={() => onOpenBudget(null)} />
-        {budget.bills.length > 0 && (
-          <Row
-            icon={<CalendarDays className={SCREEN_ICON} />}
-            title="Bills"
-            value={
-              <span className="flex items-center gap-1.5">
-                {formatCurrency(summary.monthlyBillsTotal)}
-                <ChevronRight className="-mr-1.5 size-5 text-ink-faint" />
-              </span>
-            }
-            onClick={onShowBills}
-          />
-        )}
       </ul>
     </Screen>
   );

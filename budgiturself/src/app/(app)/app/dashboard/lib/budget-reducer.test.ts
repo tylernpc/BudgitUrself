@@ -10,7 +10,15 @@ const budget: Budget = {
   month: "2026-12",
   creditCards: [{ id: "a", name: "A", balance: 200, limit: 1000 }],
   monthlyExpenses: [
-    { id: "m1", name: "Rent", amount: 1200, spent: 0, icon: "home", color: "violet" },
+    {
+      id: "m1",
+      name: "Rent",
+      amount: 1200,
+      spent: 0,
+      trackSpending: true,
+      icon: "home",
+      color: "violet",
+    },
   ],
   bills: [
     {
@@ -68,13 +76,28 @@ describe("budgetReducer", () => {
     const added = budgetReducer(budget, {
       type: "addMonthlyExpense",
       id: "new",
-      input: { name: "Groceries", amount: 300, spent: 0, icon: "shopping-bag", color: "emerald" },
+      input: {
+        name: "Groceries",
+        amount: 300,
+        spent: 0,
+        trackSpending: true,
+        icon: "shopping-bag",
+        color: "emerald",
+      },
     });
     expect(added.monthlyExpenses.map((e) => e.id)).toEqual(["m1", "new"]);
 
     const updated = budgetReducer(budget, {
       type: "updateMonthlyExpense",
-      input: { id: "m1", name: "Rent", amount: 1250, spent: 0, icon: "home", color: "violet" },
+      input: {
+        id: "m1",
+        name: "Rent",
+        amount: 1250,
+        spent: 0,
+        trackSpending: true,
+        icon: "home",
+        color: "violet",
+      },
     });
     expect(updated.monthlyExpenses[0]?.amount).toBe(1250);
 

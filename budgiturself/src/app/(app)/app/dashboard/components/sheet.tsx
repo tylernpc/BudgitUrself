@@ -196,6 +196,41 @@ export function MoneyHeadline({ label, value, onChange }: { label: string } & Mo
   );
 }
 
+export function SwitchField({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={cn(fieldRow, "w-full outline-none focus-visible:ring-2 focus-visible:ring-focus")}
+    >
+      {label}
+      <span
+        className={cn(
+          "h-8 w-[52px] rounded-full p-[3px] transition-colors",
+          checked ? "bg-fill" : "bg-hairline-strong",
+        )}
+      >
+        <span
+          className={cn(
+            "block size-[26px] rounded-full bg-white shadow-sm transition-transform",
+            checked && "translate-x-5",
+          )}
+        />
+      </span>
+    </button>
+  );
+}
+
 export function SelectField({
   label,
   children,

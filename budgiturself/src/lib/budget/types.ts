@@ -65,6 +65,8 @@ export interface MonthlyExpense {
   name: string;
   amount: number;
   spent: number;
+  /** Off for goals such as savings, which show only their amount. */
+  trackSpending: boolean;
   icon: ExpenseIconKey;
   color: ExpenseColorKey;
 }

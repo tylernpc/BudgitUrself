@@ -12,7 +12,15 @@ const budget: Budget = {
     { id: "b", name: "B", balance: 300, limit: 2000 },
   ],
   monthlyExpenses: [
-    { id: "m1", name: "Rent", amount: 1200, spent: 0, icon: "home", color: "violet" },
+    {
+      id: "m1",
+      name: "Rent",
+      amount: 1200,
+      spent: 0,
+      trackSpending: true,
+      icon: "home",
+      color: "violet",
+    },
   ],
   bills: [
     {

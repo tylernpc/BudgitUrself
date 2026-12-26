@@ -90,6 +90,7 @@ export function toDomainMonthlyExpense(row: MonthlyExpenseRow): MonthlyExpense {
     name: row.name,
     amount: row.amount.toNumber(),
     spent: row.spent.toNumber(),
+    trackSpending: row.trackSpending,
     // Written only through `monthlyExpenseSchema`, which restricts these to
     // `EXPENSE_ICON_KEYS`/`EXPENSE_COLOR_KEYS` — safe to widen back from the
     // DB's plain `TEXT` columns.
@@ -191,6 +192,7 @@ export function toMonthlyExpenseCreateData(
     name: input.name,
     amount: input.amount,
     spent: input.spent,
+    trackSpending: input.trackSpending,
     icon: input.icon,
     color: input.color,
   };
@@ -203,6 +205,7 @@ export function toMonthlyExpenseUpdateData(
     name: input.name,
     amount: input.amount,
     spent: input.spent,
+    trackSpending: input.trackSpending,
     icon: input.icon,
     color: input.color,
   };

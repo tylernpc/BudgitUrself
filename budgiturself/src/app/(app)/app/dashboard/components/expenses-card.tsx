@@ -141,7 +141,7 @@ export function ExpensesCard({
                       />
                     </span>
                   </div>
-                  {expense.spent > 0 && (
+                  {expense.trackSpending && expense.spent > 0 && (
                     <div>
                       <div className="h-1.5 w-full overflow-hidden rounded-sm bg-chip">
                         <div
